@@ -158,3 +158,12 @@ Verbatim, with the AI's follow-up questions and the owner's answers: [prompts/04
 - **Other answers:** Line 2's loop is confirmed as modelled, Line 1-Support still runs, Line 3 stops at both Staff Residence and College, and the stop positions on the check map are right.
 - **Trip time for Milestone 4:** Line 1 takes about 10 minutes from Staff Residence to Conference Complex. This is stored as calibration data for the bus simulation.
 - Decisions D12–D17 are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) §7.0. Tests: 80.
+
+### Prompt 05: School of Music stops before the entrance
+Verbatim, with the AI's three follow-up questions and the owner's answers: [prompts/05-school-of-music-stops.md](prompts/05-school-of-music-stops.md).
+
+- **The owner's correction:** the Middle Campus stops should come before the School of Music entrance, not after it.
+- **Finding the entrance took three questions.** The AI called the entrance by its OpenStreetMap name, North Gate (北门). The official map uses that label for a gate on Upper Campus, so the owner answered "A different entrance". In its next question the AI wrongly said OpenStreetMap had no other entrance there. The owner's answer, "the school of music and eight college have the same entrance", settled it. The official map shows one road into the plaza between the two, and the Campus VR tour calls it "North Gate of MUS & The Eighth College". It is the same gate.
+- **The fix:** "before" applies in both directions. Each stop now stands 25 m before the gate road in its own direction of travel, so the two stops no longer face each other. The 25 m is the AI's assumption.
+- **The rule is in the data, not a hand-placed point.** In the route input, a stop can now be placed a given distance `"before"` a road junction. The builder places it in each direction separately. A test checks that both platforms come before the junction and no more than 40 m from it. The check map now shows the entrance.
+- Decision D18 is in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) §7.0. Tests: 81.

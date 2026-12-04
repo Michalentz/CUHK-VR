@@ -6,7 +6,11 @@ Input:  data-raw/routes/owner_route_map_2026-12-04.json (via points and stop anc
         owner's route drawing) + the raw OSM extracts (road graph, see tools/road_graph.py).
 Output: for every path and direction ('down' = towards Lower Campus, 'up' = back to Staff Residence):
           - the road centreline and the bus lane (offset to the right: traffic drives on the right)
-          - stop platforms: arc length along the path and a position at the right-hand kerb
+          - stop platforms: arc length along the path and a position at the right-hand kerb.
+            A stop is placed either at the road point nearest its 'anchor', or, with
+            'before': {node, metres}, that many metres before an OSM junction node in each
+            direction of travel (so each platform comes before an entrance road, whichever way the
+            bus is going)
         Nothing is invented here: the roads are OSM ways, the order of via points and stops comes
         from the owner's drawing, and every assumption is written into the input file's notes.
 """
@@ -76,6 +80,13 @@ def project(points, s, q):
     return best
 
 
+def point_at(points, s, sp):
+    """Point at arc length sp along a polyline with cumulative lengths s: (point, segment index)."""
+    i = min(max(k for k in range(len(s)) if s[k] <= sp), len(points) - 2)
+    t = (sp - s[i]) / ((s[i + 1] - s[i]) or 1)
+    return (points[i][0] + (points[i + 1][0] - points[i][0]) * t, points[i][1] + (points[i + 1][1] - points[i][1]) * t), i
+
+
 def r2(v):
     return round(v, 2)
 
@@ -116,15 +127,26 @@ def main():
         markers[mid] = {d: r2(node_s[f"{m['path']}-{d}"][m['node']]) for d in ('down', 'up')}
         markers[mid]['note'] = m['note']
 
-    platforms = []
+    platforms, landmarks = [], []
     for st in DEF['stops']:
+        if 'before' in st and st['before'].get('entrance'):
+            e = st['before']['entrance']
+            landmarks.append((*G.pos[e], st['before'].get('label', f'node/{e}')))
         for d in st.get('directions', ['down', 'up']):
             key = f"{st['path']}-{d}"
             pts = [tuple(p) for p in paths[key]['centreline']]
             s = cumulative(pts)
-            dist, sp, p, i = project(pts, s, tuple(st['anchor']))
-            if dist > 40:
-                raise SystemExit(f"stop {st['stopId']} anchor is {dist:.0f} m from path {key}: check the anchor")
+            if 'before' in st:
+                b = st['before']
+                if b['node'] not in node_s[key]:
+                    raise SystemExit(f"stop {st['stopId']}: node {b['node']} is not on path {key}")
+                sp = node_s[key][b['node']] - b['metres']
+                p, i = point_at(pts, s, sp)
+                dist = 0.0
+            else:
+                dist, sp, p, i = project(pts, s, tuple(st['anchor']))
+                if dist > 40:
+                    raise SystemExit(f"stop {st['stopId']} anchor is {dist:.0f} m from path {key}: check the anchor")
             n = right_normal(pts[i], pts[i + 1])
             kerb = 3.0 + DEF['platformOffsetM']  # half a 6 m service road, plus a little
             pos = (p[0] + n[0] * kerb, p[1] + n[1] * kerb)
@@ -148,7 +170,7 @@ def main():
             'coordinateSystem': 'local metres: x east, z south of 22.6905 N, 114.2035 E',
             'directions': DEF['directions'],
             'attribution': ['Road geometry: (c) OpenStreetMap contributors, ODbL'],
-            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04).',
+            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04). The School of Music stops were then moved before the entrance the School of Music and the Eighth College share, in each direction of travel (correction by the owner, 2026-12-04).',
         },
         'paths': paths, 'markers': markers, 'platforms': platforms,
     }
@@ -159,10 +181,10 @@ def main():
     for p in platforms:
         print(f"  {p['pathId']:12} s={p['s']:7.0f}  {p['id']:40} anchor {p['anchorDistanceM']:4.0f} m from road")
     if '--plot' in sys.argv:
-        plot(out, sys.argv[sys.argv.index('--plot') + 1])
+        plot(out, sys.argv[sys.argv.index('--plot') + 1], landmarks)
 
 
-def plot(net, fn):
+def plot(net, fn, landmarks=()):
     """To-scale check map: OSM buildings and roads, the paths and the platforms, north up."""
     import matplotlib
     matplotlib.use('Agg')
@@ -183,17 +205,19 @@ def plot(net, fn):
     for p in net['platforms']:
         c = 'red' if p['pathId'].startswith('l2') else ('#1f3fbf' if p['direction'] == 'down' else '#6f8cff')
         ax.plot(*p['position'], 'o', color=c, ms=6, mec='k', mew=0.6)
-        ax.annotate(p['id'], p['position'], fontsize=6.5, xytext=(4, 4), textcoords='offset points')
+        ax.annotate(p['id'], p['position'], fontsize=6.5, xytext=(4, 4) if p['direction'] == 'down' else (4, -10), textcoords='offset points')
     # where Line 2 leaves the shared road
     pts = [tuple(q) for q in net['paths']['trunk-down']['centreline']]
     cum = cumulative(pts)
     for mid, m in net['markers'].items():
-        i = min(max(k for k in range(len(cum)) if cum[k] <= m['down']), len(pts) - 2)
-        t = (m['down'] - cum[i]) / ((cum[i + 1] - cum[i]) or 1)
-        x, z = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
+        (x, z), _ = point_at(pts, cum, m['down'])
         ax.plot(x, z, marker='D', color='#f2a900', ms=9, mec='k', mew=0.8, zorder=5)
         label = {'l2-branch': 'Line 2 leaves and rejoins the shared road'}.get(mid, mid)
         ax.annotate(label, (x, z), xytext=(10, -14), textcoords='offset points', fontsize=9, fontweight='bold', color='#7a5200')
+    # entrances that stops are placed relative to
+    for x, z, label in landmarks:
+        ax.plot(x, z, marker='s', color='#e0457b', ms=8, mec='k', mew=0.8, zorder=5)
+        ax.annotate(label, (x, z), xytext=(10, -28), textcoords='offset points', fontsize=8, fontweight='bold', color='#a0164f')
     ax.set_aspect('equal'); ax.invert_yaxis(); ax.legend(loc='lower left', fontsize=8)
     fig.text(0.01, 0.005, "Road and building geometry (c) OpenStreetMap contributors, ODbL. Stops placed from the project owner's "
              "route map (2026-12-04), about +/-20 m along the road. Generated by tools/build_routes.py.", fontsize=8, color='#555')

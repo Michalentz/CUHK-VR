@@ -24,8 +24,8 @@ export const STOPS: Record<StopId, Stop> = {
     id: 'school-of-music', nameEn: 'School of Music', nameZh: '音乐学院',
     status: ['VERIFIED_IN_PRIMARY_TIMETABLE'], sources: ['S4', 'S2', 'OWNER'],
     nearBuildings: ['eighth-college', 'school-of-music', 'music-library'], aliases: [],
-    noteEn: 'On University Drive beside the Eighth College, outside the campus fence (the official map paints BUS here).',
-    noteZh: '位于第八书院旁的大学道上（官方地图在此标有 BUS）。',
+    noteEn: 'On University Drive at the North Gate of MUS & The Eighth College, the entrance the School of Music and the Eighth College share. In each direction the stop is just before the gate road.',
+    noteZh: '位于大学道上音乐学院与第八书院共用的北门旁。两个方向的车站都设在入口道路之前。',
   },
   'research-sports-hall': {
     id: 'research-sports-hall', nameEn: 'Research Complex - University Sports Hall', nameZh: '科研楼·体育馆',

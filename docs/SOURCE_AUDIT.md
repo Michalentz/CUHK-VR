@@ -148,7 +148,7 @@ Nothing could be retrieved. The only record of its contents is the project brief
 - G1. **No stop has an official coordinate.** OSM has no shuttle stops.
 - G2. **College stop location is ambiguous.** S1 has a scene named "Roundabout at College Station", which suggests a roundabout. S6 says the College Stop links to Minerva College via a lift at B3, which suggests a lower-level station near Minerva. These may describe the same place or different places.
 - G3. **Staff Residence stop:** S6 says it is near the Seventh College. The exact point is unknown.
-- G4. **School of Music stop:** probably on University Drive beside the Eighth College/School of Music north gate, where the official map paints "BUS". Unconfirmed.
+- G4. **School of Music stop:** probably on University Drive beside the Eighth College/School of Music north gate, where the official map paints "BUS". **Answered (D16, D18):** one stop on each side of University Drive, each just before the road into the North Gate of MUS & The Eighth College in its direction of travel.
 - G5. **Teaching Complex** and **Conference Complex** stops: two separate stops a short distance apart near the East Gate. Their order along the road and their exact positions are unknown.
 - G6. **University Drive corridor:** we don't know whether it is university-owned or a public road shared with neighbouring institutions. Where it crosses Yanlong Boulevard (盐龙大道, trunk road), the official map shows the campus road passing under elevated highways. The exact grade separation is not in OSM.
 - G7. **Elevation:** OSM has no heights or terrain. The Upper Campus sits on a hillside well above the Lower Campus (S2 shows this clearly), but the actual height difference is unknown. A DEM is needed (see §6).
@@ -216,6 +216,7 @@ The owner drew the bus routes on the official campus map ([prompts/03](prompts/0
 | D15 | Line 3 "Staff Residence/College" *(Prompt 04)* | Owner: both stops (answers U8). |
 | D16 | Stop positions *(Prompt 04)* | Owner: the platforms on the to-scale check map `survey/route-interpretation.png` are on the right stretches of road. |
 | D17 | Trip time *(Prompt 04)* | Owner: Line 1 takes **about 10 minutes** from Staff Residence to Conference Complex, including stops. Stored in `src/data/transport/calibration.ts`; Milestone 4 scales the simulated speed to it and labels times as estimates. |
+| D18 | School of Music stops *(Prompt 05)* | Owner's correction: the stops come **before** the entrance that the School of Music and the Eighth College share, **in both directions of travel**. That entrance is the "North Gate of MUS & The Eighth College" (Campus VR scene name), OSM node/14114486461 (tagged 北门; not the Upper Campus "North Gate" on the official map). Each platform is placed 25 m before the point where the gate road meets University Drive (node/14114498107). The 25 m is the AI's assumption. Going down, the stop is on the Middle Campus side before the gate road; going up, it is east of it. This replaces the D16 position for this stop only. |
 
 ### 7.1 Identifications made by the AI during Milestone 2
 

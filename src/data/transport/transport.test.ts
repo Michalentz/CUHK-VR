@@ -112,6 +112,24 @@ describe('stop calls follow the timetable', () => {
     expect(Math.hypot(ps[0].position[0] - ps[1].position[0], ps[0].position[1] - ps[1].position[1])).toBeGreaterThan(50);
   });
 
+  it('puts each School of Music stop just before the North Gate of MUS & The Eighth College, in its direction of travel (owner, D18)', () => {
+    // where the gate road (OSM way/1551689201) meets University Drive: node/14114498107
+    const [jx, jz] = [-228.7, 288.1];
+    for (const p of network.platforms.filter((q) => q.stopId === 'school-of-music')) {
+      const c = network.paths[p.pathId].centreline;
+      let s = 0;
+      let junction = { d: Infinity, s: 0 };
+      c.forEach((q, i) => {
+        if (i) s += Math.hypot(q[0] - c[i - 1][0], q[1] - c[i - 1][1]);
+        const d = Math.hypot(q[0] - jx, q[1] - jz);
+        if (d < junction.d) junction = { d, s };
+      });
+      expect(junction.d, p.id).toBeLessThan(0.5);
+      expect(p.s, p.id).toBeLessThan(junction.s);
+      expect(junction.s - p.s, p.id).toBeLessThan(40);
+    }
+  });
+
   it('gives every trunk stop a platform on each side of the road (owner, D8)', () => {
     for (const stop of LINES.L1.timetableStops) {
       const ps = network.platforms.filter((p) => p.stopId === stop.stopId);

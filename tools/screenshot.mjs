@@ -1,0 +1,53 @@
+// Visual smoke test: open the app in the locally installed Edge/Chrome (headless), wait for the
+// 3D scene, save screenshots at laptop / iPad / phone sizes and report console errors.
+// Usage: node tools/screenshot.mjs [url] [outDir]   (start `npm run preview` first)
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const url = process.argv[2] ?? 'http://localhost:4173/';
+const out = process.argv[3] ?? 'screenshots';
+mkdirSync(out, { recursive: true });
+
+const viewports = [
+  { name: 'laptop', width: 1440, height: 900, dpr: 1, mobile: false },
+  { name: 'ipad', width: 1024, height: 1366, dpr: 1, mobile: true },
+  { name: 'phone', width: 390, height: 844, dpr: 2, mobile: true },
+];
+
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL ?? 'msedge',
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+let failures = 0;
+for (const vp of viewports) {
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr, isMobile: vp.mobile, hasTouch: vp.mobile });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.waitForSelector('canvas', { timeout: 30000 });
+  await page.waitForTimeout(6000); // let geometry build and the first frames render
+  await page.screenshot({ path: `${out}/${vp.name}-overview.png` });
+
+  // select a building from the list (phone: open the panel first)
+  const panelButton = page.getByRole('button', { name: /^(Buildings|建筑)$/ });
+  if (await panelButton.count()) await panelButton.first().click();
+  await page.getByPlaceholder(/Search buildings|搜索建筑/).fill('library');
+  await page.getByRole('button', { name: /University Library/ }).first().click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/${vp.name}-selected.png` });
+
+  // compass (north-up), then back to the whole-campus overview
+  await page.getByRole('button', { name: /north-up|正北朝上/ }).click();
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: `${out}/${vp.name}-north.png` });
+  await page.getByRole('button', { name: /^(All|Whole campus|全校|全校园)$/ }).first().click();
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${out}/${vp.name}-all.png` });
+  console.log(`${vp.name}: ${errors.length ? errors.length + ' console error(s)' : 'no console errors'}`);
+  for (const e of errors.slice(0, 5)) console.log('   ', e.slice(0, 300));
+  failures += errors.length;
+  await page.close();
+}
+await browser.close();
+process.exit(failures ? 1 : 0);

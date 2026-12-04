@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+/* No web fonts on purpose: Google Fonts and most font CDNs are unreachable from mainland China.
+   System stacks cover Latin and CJK on Windows, macOS, iOS and Android. */
+@theme {
+  --font-sans: 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --color-brand: #4f6bd8;
+  --color-ink: #1f2535;
+  --color-ink-soft: #5d6578;
+  --color-sky: #cfe6f5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .glass {
+    background: rgb(255 255 255 / 0.84);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 8px 30px rgb(31 37 53 / 0.12), 0 0 0 1px rgb(255 255 255 / 0.6) inset;
+  }
+  .chip {
+    border-radius: 9999px;
+    background: rgb(31 37 53 / 0.06);
+    padding: 0.15rem 0.55rem;
+    color: var(--color-ink);
+  }
+  .cat-dot {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    flex: none;
+    border-radius: 9999px;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9), 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .cat-teaching { background: #d8b878; }
+  .cat-college { background: #e58f6f; }
+  .cat-residence { background: #8fb97a; }
+  .cat-library { background: #6f8fd6; }
+  .cat-admin { background: #a58ad6; }
+  .cat-sports { background: #5fb3c8; }
+  .cat-research { background: #7f9fbd; }
+  .cat-music { background: #e2b04a; }
+  .cat-service { background: #e6a33a; }
+  .cat-other { background: #a9a29a; }
+
+  /* 3D labels (rendered as DOM by drei <Html>) */
+  .label-building {
+    transform: translateY(-50%);
+    white-space: nowrap;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.92);
+    padding: 0.18rem 0.6rem;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-ink);
+    box-shadow: 0 2px 8px rgb(31 37 53 / 0.18);
+    transition: opacity 0.25s ease;
+  }
+  .label-selected {
+    background: #ff8a1f;
+    color: white;
+    font-size: 13px;
+  }
+  .label-area {
+    white-space: nowrap;
+    border-radius: 14px;
+    background: rgb(31 37 53 / 0.72);
+    padding: 0.3rem 0.8rem;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: white;
+    transition: opacity 0.3s ease;
+  }
+  .label-sub {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label-building,
+  .label-area {
+    transition: none;
+  }
+}

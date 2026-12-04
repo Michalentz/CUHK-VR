@@ -48,3 +48,41 @@ Verbatim: [prompts/02-milestone-1-review.md](prompts/02-milestone-1-review.md). 
 - **The owner proposed marking stops with red dots on a 2D map.** The AI pointed out that the official illustrated map is not to scale. It generated a to-scale OSM map with no red in it, plus a script that turns red dots back into GPS coordinates, and self-tested the round trip (error under 0.5 m).
 - The owner didn't pick a route set, so the AI applied its documented recommendation (the current official lines) and said so.
 - Line 1-Support gets a lighter dashed blue.
+
+### Milestone 2: 3D campus (done by the AI)
+No new prompt from the owner. The work follows the master brief and the Prompt 02 decisions.
+
+What the AI built:
+1. **Geography pipeline.** `tools/fetch_dem_grid.py` fetched a 30 m SRTM elevation grid through the public OpenTopoData API. `tools/build_geography.py` combines it with the saved OSM extracts into `src/data/geography/campus.generated.json`: a local metre grid clipped to the three campus outlines, plus University Drive (D3). Tests enforce the scope rule: nothing outside the outlines except University Drive.
+2. **Building catalogue** (`src/data/buildings/buildingCatalog.ts`) with English and Chinese names, aliases, and where each name and height comes from. "Teaching D" is an alias of the Zhang Ling Bin Building (D2). Three footprints were matched to official map labels by position and are flagged as such (SOURCE_AUDIT §7.1).
+3. **3D scene** (React Three Fiber):
+   - extruded buildings with window textures;
+   - roads and footpaths draped over the terrain;
+   - trees placed by a fixed seed, so every visitor sees the same campus;
+   - labels drawn as HTML.
+
+   There are no web fonts and no CDN assets, because those are often blocked in mainland China.
+4. **Interface**:
+   - search by English or Chinese name or alias;
+   - a building card that shows the data sources;
+   - campus-area quick jumps;
+   - an EN/中文 toggle;
+   - a compass that turns the map north-up.
+5. **Laptop, iPad and phone layouts.** The camera frames whatever is asked for (whole campus, one area, one building) inside the part of the screen that panels leave free. On portrait screens the whole-campus view may turn to fit the campus better and the field of view widens. The compass shows which way north is.
+
+How it was checked: 31 unit tests, plus `tools/screenshot.mjs`, which opens the production build in headless Edge at 1440×900 (laptop), 1024×1366 (iPad) and 390×844 (phone). It captures the overview, a selected building, north-up and whole-campus views, and fails on any console error.
+
+Problems found by the AI's own review of those screenshots, and fixed:
+- On phone and iPad portrait, the first overview showed only part of the campus next to a large flat khaki plane with a hard edge. Fixed with:
+  - fitted camera framing;
+  - a wider portrait field of view;
+  - off-campus ground that fades out about 150 m beyond the campus (nothing outside the campus is modelled);
+  - haze that scales with the view distance.
+- On phones, the language button was pushed off-screen and the building card covered the Buildings button. Fixed with a two-row phone header and stacked bottom elements.
+- On phones, the three area labels overlapped at overview distance. Fixed with short labels ("Upper 上园") on narrow screens.
+- Ming Yuan's Chinese note was attached to Staff Residence 1. Fixed, and a test now checks that every English note has a Chinese one on the same building.
+
+Still open:
+- Owner confirmation of the three position-matched building names (SOURCE_AUDIT §7.1).
+- The red-dot stop map (D4). It is needed for exact stop positions in Milestone 3. Until it arrives, Milestone 3 will place each stop at the road point nearest its anchor building and mark it as provisional.
+- Frame rate on real phones and iPads is not measured yet. The headless check uses software rendering, so it shows correctness, not speed.

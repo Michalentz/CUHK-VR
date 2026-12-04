@@ -1,0 +1,28 @@
+import { CampusScene } from './components/CampusScene/CampusScene';
+import { BuildingCard } from './components/UI/BuildingCard';
+import { SidePanel } from './components/UI/SidePanel';
+import { TopBar } from './components/UI/TopBar';
+import { useT } from './i18n/strings';
+import { useAppStore } from './state/useAppStore';
+import { useEffect } from 'react';
+
+export default function App() {
+  const t = useT();
+  const lang = useAppStore((s) => s.language);
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  }, [lang]);
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden bg-sky text-ink select-none">
+      <CampusScene />
+      <TopBar />
+      <SidePanel />
+      <BuildingCard />
+      <footer className="pointer-events-none absolute bottom-1 right-2 z-20 hidden max-w-[60vw] text-right text-[10px] leading-tight text-ink/60 md:block">
+        <p>{t.attribution}</p>
+        <p>{t.prototypeNotice}</p>
+      </footer>
+    </main>
+  );
+}

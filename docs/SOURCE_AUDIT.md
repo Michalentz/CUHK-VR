@@ -123,7 +123,7 @@ Nothing could be retrieved. The only record of its contents is the project brief
 | C6 | Line 1 frequency and late service | Brief/S4a: weekends every 10 min; late service every 30 min from 22:30. S4: every 5 min every day; late every 15 min from 22:15 | Use S4. |
 | C7 | Line 2 frequency | Brief/S4a: every 10 min 07:05–23:55. S4: every 5 min 07:03–23:58. S6: a different holiday pattern | Use S4. |
 | C8 | School of Music on Line 1 | S4a: late-night one-way only. S4: all day, both directions | Use S4. |
-| C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map shows only Minerva; S6 mentions walking "through the Seventh College" | Unresolved. It affects building labels, not routes. |
+| C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map labels neither of them "Seventh College"; S6 mentions walking "through the Seventh College" | Unresolved at audit time. It affects building labels, not routes. **Milestone 2:** provisionally resolved as Duan Family College (§7.1, M2-1). |
 | C10 | "Eighth College" naming | Official map: 第八书院 "Eighth College"; OSM: "第八学院 / The Eighth College" | Use the official map name. The OSM tag looks like a typo. |
 | C11 | Middle campus membership | OSM relation 10129044 leaves out the Middle Campus outline; the official map and timetable treat the School of Music as part of the campus | Include the Middle Campus (way 1551687669) in scope. |
 
@@ -152,7 +152,7 @@ Nothing could be retrieved. The only record of its contents is the project brief
 - G7. **Elevation:** OSM has no heights or terrain. The Upper Campus sits on a hillside well above the Lower Campus (S2 shows this clearly), but the actual height difference is unknown. A DEM is needed (see §6).
 - G8. **"Fairy Lake Campus / 神仙湖校园"** appears on the official map as a dotted area and is not in OSM. It may be planned or a separate site. **Excluded** unless the owner says otherwise. The VR scene "The Fairy Lake, Middle Campus" places a Fairy Lake near the Middle Campus. The nearest named OSM water body is 神仙岭水库 (Shenxianling Reservoir), and it has not been confirmed that this is the same lake.
 - G9. **Building heights:** OSM gives `building:levels` for only some buildings and `height` for one. The rest will be estimated from S2 and S1 and marked approximate.
-- G10. **Missing, merged or unnamed footprints in OSM:** no named Teaching A, Conference Complex I/II or Duan Family College; Tx A–D are one "Teaching Complex" footprint; the School of Music buildings and the Philip Yu Hong Wong Anita Fung Yee Leung Library are not named (their footprints may be among the 14 unnamed buildings).
+- G10. **Missing, merged or unnamed footprints in OSM:** no named Teaching A, Conference Complex I/II or Duan Family College (Milestone 2: Teaching A and Duan Family College matched by position, see §7.1); Tx A–D are one "Teaching Complex" footprint; the School of Music buildings and the Philip Yu Hong Wong Anita Fung Yee Leung Library are not named (their footprints may be among the 14 unnamed buildings).
 
 ---
 
@@ -195,6 +195,18 @@ The brief's four status values (VERIFIED_IN_PRIMARY_TIMETABLE, VERIFIED_IN_SECON
 | D5 | Line 1-Support colour | Light blue, dashed (a variant of Line 1 blue). |
 
 Route colours: Line 1 blue · Line 1-Support light blue, dashed · Line 2 orange · Line 3 green · Line 4 purple (record only) · Line 1A yellow, dashed (record only).
+
+### 7.1 Identifications made by the AI during Milestone 2 (not yet owner-confirmed)
+
+These affect building labels only, not routes. The app flags each one: the building card shows "Name: matched to the official map by position", and tests check that the flag stays.
+
+| # | OSM footprint | Shown as | Evidence | Status |
+|---|---|---|---|---|
+| M2-1 | way/1280431228, tagged "Seventh College (第七书院)" | **Duan Family College / 永平书院**, with "Seventh College / 第七书院" kept as search aliases | The official May 2026 map labels the same position "Duan Family College / 永平书院" and shows no separate Seventh College. S6's directions ("through the Seventh College" from the Staff Residence stop) fit this footprint's position next to the staff residences. | Inferred; resolves C9 provisionally. Owner confirmation welcome. |
+| M2-2 | way/1551981936 (unnamed) | Teaching A / 教学楼A | Its position matches the "Teaching A" label on the official map, beside Teaching B and C. | Inferred. |
+| M2-3 | way/1551647496 (unnamed) | School of Music / 音乐学院 | Its position matches the "School of Music" label on the official map, beside the Eighth College. | Inferred. |
+
+Building heights come from OSM `height` or `building:levels` tags where present. Otherwise they are estimates from the official map's drawing (storey counts) or a per-category default, and the app labels them "approx." (约). Nothing outside the campus outlines and University Drive is modelled: the ground fades out about 150 m beyond the campus.
 
 ---
 

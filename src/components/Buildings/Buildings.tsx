@@ -1,0 +1,52 @@
+import { Edges } from '@react-three/drei';
+import type { ThreeEvent } from '@react-three/fiber';
+import { memo, useEffect, useMemo } from 'react';
+import { campusBuildings, terrain } from '../../data/campus';
+import { useAppStore } from '../../state/useAppStore';
+import type { CampusBuilding } from '../../types/buildings';
+import { getBuildingMaterials } from './buildingMaterials';
+import { createBuildingGeometry, type BuildingMesh } from './buildingGeometry';
+
+/** Max pointer travel (px) for a press to count as a click rather than a camera drag. */
+const CLICK_TOLERANCE_PX = 6;
+
+const BuildingItem = memo(function BuildingItem({ b, mesh, selected }: { b: CampusBuilding; mesh: BuildingMesh; selected: boolean }) {
+  const mats = getBuildingMaterials(b.category, selected);
+  const select = useAppStore((s) => s.selectBuilding);
+  const hover = useAppStore((s) => s.hoverBuilding);
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > CLICK_TOLERANCE_PX) return;
+    e.stopPropagation();
+    select(b.id);
+  };
+  return (
+    <mesh
+      geometry={mesh.geometry}
+      material={[mats.roof, mats.wall]}
+      castShadow
+      receiveShadow
+      onClick={onClick}
+      onPointerOver={(e) => { e.stopPropagation(); hover(b.id); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { hover(null); document.body.style.cursor = ''; }}
+      userData={{ buildingId: b.id }}
+    >
+      {selected && <Edges threshold={20} color="#ff8a1f" lineWidth={2} />}
+    </mesh>
+  );
+});
+
+export function Buildings() {
+  const selectedId = useAppStore((s) => s.selectedBuildingId);
+  const meshes = useMemo(() => campusBuildings.map((b) => ({ b, mesh: createBuildingGeometry(b, terrain) })), []);
+  useEffect(() => () => meshes.forEach(({ mesh }) => mesh.geometry.dispose()), [meshes]);
+  return (
+    <group name="buildings">
+      {meshes.map(({ b, mesh }) => (
+        <BuildingItem key={b.id} b={b} mesh={mesh} selected={b.id === selectedId} />
+      ))}
+    </group>
+  );
+}
+
+/** Top-of-roof height for a building (used to place labels and markers). */
+export const buildingTopY = new Map(campusBuildings.map((b) => [b.id, terrain.heightAt(b.centroid[0], b.centroid[1]) + b.heightM]));

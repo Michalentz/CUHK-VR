@@ -1,0 +1,12 @@
+{
+  "note": "Corrections to the OpenStreetMap extracts, reported by the project owner from the campus itself. The OSM files stay as downloaded; tools/osm_corrections.py applies these in every build tool that reads them (3D map and bus routes alike). Each entry names its source.",
+  "removeSegments": [
+    {
+      "way": 732726574,
+      "from": 5258880330,
+      "to": 4695593866,
+      "source": "Owner, 2026-12-04 (docs/prompts/06-shaw-le-tian-road.md, decision D19)",
+      "note": "Service road from the Line 2 junction by Shaw College Block D south-west to the road loop by Le Tian Building. Owner: this road does not exist, so a bus coming up from Dao Yuan Building can only turn right there, towards Shaw College. The rest of the way, past Le Tian Building, is kept."
+    }
+  ]
+}

@@ -12,11 +12,15 @@ Projection: local equirectangular with x scaled by cos(ORIGIN_LAT). Error < 0.1 
 Scope rules (docs/SOURCE_AUDIT.md, decision D3):
   - Features are kept only inside the three campus outlines (Upper, Lower, Middle), with a
     small buffer so roads reach the gates.
+  - Owner corrections to OSM (data-raw/osm/owner_corrections.json) are applied first.
   - Exception: the University Drive (大学道) corridor between the campus areas, which the
     shuttles use. It is kept as road geometry only, together with its unnamed one-way junction
     ways (roundabout halves and slip roads) that join it inside the corridor box.
 """
-import json, math, pathlib, time
+import json, math, pathlib, sys, time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from osm_corrections import apply as apply_corrections, check_all_applied  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CAMPUS = json.loads((ROOT / 'data-raw/osm/osm_campus_features_2026-12-04.json').read_text(encoding='utf-8'))
@@ -79,8 +83,9 @@ def unique(elements):
     return list(seen.values())
 
 
-campus_els = unique(CAMPUS['elements'])
-road_els = unique(ROADS['elements'])
+campus_els = unique(apply_corrections(CAMPUS['elements']))
+road_els = unique(apply_corrections(ROADS['elements']))
+check_all_applied()
 
 # ---------- campus areas ----------
 areas_campus = []

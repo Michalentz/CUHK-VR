@@ -41,6 +41,16 @@ describe('generated campus geography (scope rules from docs/SOURCE_AUDIT.md D3)'
     expect(Math.min(...t.heights)).toBeGreaterThan(-30);
   });
 
+  it('leaves out the road from Shaw College Block D to Le Tian Building, which the owner says does not exist (D19)', () => {
+    // points along the removed link of way/732726574, between its two junctions
+    for (const [x, z] of [[266.7, 7.8], [258.5, 16], [250.3, 26]]) {
+      const near = geography.roads.filter((r) => distanceToPolyline(x, z, r.points) < 5).map((r) => r.osmId);
+      expect(near, `${x},${z}`).toEqual([]);
+    }
+    // the rest of that way, past Le Tian Building, stays
+    expect(geography.roads.find((r) => r.osmId === 'way/732726574')?.points[0]).toEqual([242.12, 35.88]);
+  });
+
   it('carries OpenStreetMap attribution', () => {
     expect(geography.meta.attribution.join(' ')).toMatch(/OpenStreetMap contributors/);
   });

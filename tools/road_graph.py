@@ -5,6 +5,8 @@ x = metres east, z = metres SOUTH of (22.6905 N, 114.2035 E).
 """
 import heapq, json, math, pathlib
 
+from osm_corrections import apply as apply_corrections
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW_FILES = ['data-raw/osm/osm_campus_features_2026-12-04.json', 'data-raw/osm/osm_roads_surroundings_2026-12-04.json']
 ORIGIN_LAT, ORIGIN_LON = 22.6905, 114.2035
@@ -32,7 +34,7 @@ class RoadGraph:
         self.ways = {}     # way id -> {'tags', 'nodes'}
         seen = set()
         for f in RAW_FILES:
-            for e in json.loads((ROOT / f).read_text(encoding='utf-8'))['elements']:
+            for e in apply_corrections(json.loads((ROOT / f).read_text(encoding='utf-8'))['elements']):
                 if e['type'] != 'way' or e['id'] in seen:
                     continue
                 t = e.get('tags', {})

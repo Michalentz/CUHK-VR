@@ -167,3 +167,11 @@ Verbatim, with the AI's three follow-up questions and the owner's answers: [prom
 - **The fix:** "before" applies in both directions. Each stop now stands 25 m before the gate road in its own direction of travel, so the two stops no longer face each other. The 25 m is the AI's assumption.
 - **The rule is in the data, not a hand-placed point.** In the route input, a stop can now be placed a given distance `"before"` a road junction. The builder places it in each direction separately. A test checks that both platforms come before the junction and no more than 40 m from it. The check map now shows the entrance.
 - Decision D18 is in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) §7.0. Tests: 81.
+
+### Prompt 06: a road by Shaw College that doesn't exist
+Verbatim, with the owner's screenshot from the app demo: [prompts/06-shaw-le-tian-road.md](prompts/06-shaw-le-tian-road.md).
+
+- **The owner's report:** the road from Shaw College to Le Tian Building isn't there, so Line 2 can only turn right at that junction. The message says "does exist". The AI read it as "doesn't exist", because only that fits "so there's only the turn right option", and wrote the reading down for the owner to check.
+- **The fix is the smallest that matches the report.** OpenStreetMap has the road as a service road (way/732726574). The AI cut only its first link, the 52 m from the junction to the road loop by Le Tian Building. The rest of the way joins two other roads, so it was kept.
+- **One corrections file for every build tool.** The OSM downloads stay untouched. The cut is listed in `data-raw/osm/owner_corrections.json`, and both the 3D map build and the bus route build apply it, so the two can't drift apart. If a future OSM download no longer fits a correction, the build stops instead of guessing.
+- **Checked:** the geography changed in that one road only, and the bus route output is byte-for-byte the same. A test keeps the link out. Decision D19 and conflict C14 are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md). Tests: 82.

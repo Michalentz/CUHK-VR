@@ -37,7 +37,7 @@ export const LINES: Record<LineId, LineDef> = {
   },
   L1S: {
     id: 'L1S', short: '1S', nameEn: 'Line 1-Support', nameZh: '1号支援线', colour: '#7fb2ff', dashed: true,
-    simulated: true, status: ['VERIFIED_IN_PRIMARY_TIMETABLE', 'TRIAL', 'REQUIRES_MANUAL_CONFIRMATION'], sources: ['S4', 'OWNER'],
+    simulated: true, status: ['VERIFIED_IN_PRIMARY_TIMETABLE', 'TRIAL', 'OWNER_CONFIRMED'], sources: ['S4', 'OWNER'],
     timetableStops: [
       { stopId: 'staff-residence', role: 'departure' }, { stopId: 'college', returnOnly: true }, { stopId: 'school-of-music' },
       { stopId: 'research-sports-hall' }, { stopId: 'dao-yuan-east' }, { stopId: 'zhang-ling-bin' },
@@ -47,8 +47,8 @@ export const LINES: Record<LineId, LineDef> = {
       { path: 'trunk-down', from: 'begin', to: 'end', calls: TRUNK_STOPS.filter((s) => s !== 'college') },
       { path: 'trunk-up', from: 'begin', to: 'end', calls: TRUNK_STOPS_UP },
     ],
-    noteEn: 'Trial service since 7 September 2026, working days only, no fixed departure times. Whether it still runs needs confirming.',
-    noteZh: '2026年9月7日起试运行，仅工作日，发车时间不固定。是否仍在运行有待确认。',
+    noteEn: 'Trial service since 7 September 2026, working days only, no fixed departure times. The owner confirms it still runs (4 December 2026).',
+    noteZh: '2026年9月7日起试运行，仅工作日，发车时间不固定。项目作者确认目前仍在运行（2026年12月4日）。',
   },
   L2: {
     id: 'L2', short: '2', nameEn: 'Line 2 · Library Route', nameZh: '2号线 · 图书馆线', colour: '#f28c28', dashed: false,
@@ -61,26 +61,28 @@ export const LINES: Record<LineId, LineDef> = {
     legs: [
       { path: 'trunk-down', from: 'begin', to: 'l2-branch', calls: ['staff-residence', 'college', 'school-of-music', 'research-sports-hall'] },
       // owner: stops at the Student Centre going down (the timetable says return only: conflict C12)
-      { path: 'l2-down', from: 'begin', to: 'end', calls: ['student-centre-shaw', 'university-library'] },
+      { path: 'l2-down', from: 'begin', to: 'end', calls: ['student-centre-shaw', 'university-library'], disputed: ['student-centre-shaw'] },
       { path: 'l2-up', from: 'begin', to: 'end', calls: ['university-library', 'student-centre-shaw'] },
       { path: 'trunk-up', from: 'l2-branch', to: 'end', calls: ['research-sports-hall', 'school-of-music', 'college', 'staff-residence'] },
     ],
-    noteEn: 'Leaves the shared route by Dao Yuan Building, runs past Shaw College and the Student Centre and turns round at the University Library (owner).',
-    noteZh: '在道远楼旁驶离共用线路，经逸夫书院、学生中心，在大学图书馆掉头（项目作者确认）。',
+    noteEn: 'Leaves the shared route by Dao Yuan Building, runs past Shaw College and the Student Centre, turns round at the University Library, and comes back the same way to Staff Residence (owner).',
+    noteZh: '在道远楼旁驶离共用线路，经逸夫书院、学生中心，在大学图书馆掉头，原路返回教职员宿舍（项目作者确认）。',
   },
   L3: {
     id: 'L3', short: '3', nameEn: 'Line 3 · Meet-Class Service', nameZh: '3号线 · 高峰线', colour: '#2fa84f', dashed: false,
-    simulated: true, status: ['VERIFIED_IN_PRIMARY_TIMETABLE'], sources: ['S4', 'OWNER'],
+    simulated: true, status: ['VERIFIED_IN_PRIMARY_TIMETABLE', 'OWNER_CONFIRMED', 'CONFLICTING_INFORMATION'], sources: ['S4', 'OWNER'],
     timetableStops: [
       { stopId: 'staff-residence', role: 'departure' }, { stopId: 'college', role: 'departure' }, { stopId: 'school-of-music' },
       { stopId: 'zhang-ling-bin', role: 'returning' },
     ],
     legs: [
-      { path: 'trunk-down', from: 'begin', to: 'l3-turn', calls: ['staff-residence', 'college', 'school-of-music', 'zhang-ling-bin'] },
-      { path: 'trunk-up', from: 'l3-turn', to: 'end', calls: ['zhang-ling-bin', 'school-of-music', 'college', 'staff-residence'] },
+      // owner: drives Line 1's whole road; going down it stops as the timetable says
+      { path: 'trunk-down', from: 'begin', to: 'end', calls: ['staff-residence', 'college', 'school-of-music', 'zhang-ling-bin'] },
+      // owner: going up it stops wherever Line 1 does (the timetable lists four stops: conflict C13)
+      { path: 'trunk-up', from: 'begin', to: 'end', calls: TRUNK_STOPS_UP, disputed: ['conference-complex', 'teaching-complex', 'dao-yuan-east', 'research-sports-hall'] },
     ],
-    noteEn: 'Flexible departures: buses depart when full, only during the listed periods on working days. Animated Line 3 buses are illustrative. The timetable prints the departure stop as "Staff Residence/College"; the simulation calls at both (one stop or two is unconfirmed). Where it turns round after Zhang Ling Bin Building is assumed (the next roundabout).',
-    noteZh: '发车时间不固定：仅在工作日所列时段内，坐满即走。动画中的3号线巴士仅为示意。时刻表将始发站印为“教职员宿舍/书院”，模拟中两站均停靠（是否为同一站有待确认）。张灵斌楼之后的掉头位置为推测（下一个环岛）。',
+    noteEn: 'Flexible departures: buses depart when full, only during the listed periods on working days. Animated Line 3 buses are illustrative. It drives the same road as Line 1. Going down it stops at Staff Residence, College, School of Music and Zhang Ling Bin Building, as the timetable says ("Staff Residence/College" means both stops). Going up it stops wherever Line 1 does: the owner reports this, but the timetable lists only those four stops (conflict C13).',
+    noteZh: '发车时间不固定：仅在工作日所列时段内，坐满即走。动画中的3号线巴士仅为示意。行驶路线与1号线相同。下行按时刻表停靠教职员宿舍、书院、音乐学院和张灵斌楼（“教职员宿舍/书院”指两站均停）。上行停靠1号线的所有站点：此为项目作者所述，时刻表仅列出上述四站（冲突 C13）。',
   },
   L4: {
     id: 'L4', short: '4', nameEn: 'Line 4 · College South Route (2025, superseded)', nameZh: '4号线 · 书院南线（2025年，已取消）', colour: '#8a5cd6', dashed: false,

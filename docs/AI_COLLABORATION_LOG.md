@@ -148,3 +148,13 @@ Still open:
 - The owner should check `survey/route-interpretation.png`, especially the assumed Line 3 turnaround (TRANSPORT_DATA_VERIFICATION §7).
 - Conflict C12 (Student Centre going down), whether Line 1-Support still runs, and whether Line 3's "Staff Residence/College" is one stop or two.
 - Next-bus times at each stop, the animated buses and the simulation notice come in Milestone 4.
+
+### Prompt 04: owner's reply to Milestone 3
+Verbatim, with the AI's follow-up questions and the owner's answers: [prompts/04-milestone-3-review.md](prompts/04-milestone-3-review.md).
+
+- **Line 3 drives Line 1's whole road.** The owner corrected the AI's assumption that Line 3 turns round after Zhang Ling Bin Building, so the assumed turnaround was removed.
+- **Line 3's return stops.** The AI asked where Line 3 stops, because the timetable lists only four stops. The owner: going down, the timetable's stops; going up, every Line 1 stop. The extra up stops contradict the timetable, so the AI recorded them as conflict C13, like C12, instead of overriding the timetable silently.
+- **Owner-reported stops can be switched off.** While recording C13, the AI noticed that C12 promised a setting to switch back to the official reading, which didn't exist yet. Now each owner-reported stop is tagged `disputed` in the line data. The app marks those stops "Sources disagree", and `CONFIG.transport.followOwnerReports` drops them; tests cover both settings.
+- **Other answers:** Line 2's loop is confirmed as modelled, Line 1-Support still runs, Line 3 stops at both Staff Residence and College, and the stop positions on the check map are right.
+- **Trip time for Milestone 4:** Line 1 takes about 10 minutes from Staff Residence to Conference Complex. This is stored as calibration data for the bus simulation.
+- Decisions D12–D17 are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) §7.0. Tests: 80.

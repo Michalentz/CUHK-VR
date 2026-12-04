@@ -77,7 +77,7 @@ function LineRow({ line, now, open, onToggle }: { line: LineDef; now: number; op
                 {d.calls.map((c) => {
                   const printed = line.timetableStops.find((x) => x.stopId === c.stopId);
                   const place = c.platform.nameEn ? (lang === 'zh' ? c.platform.nameZh : c.platform.nameEn) : undefined;
-                  const conflict = printed?.returnOnly && d.direction === 'down';
+                  const conflict = c.disputed;
                   return (
                     <li key={c.stopId} className="relative py-0.5">
                       <span className="absolute -left-[1.08rem] top-[0.55rem] size-2 rounded-full bg-white" style={{ boxShadow: `0 0 0 2px ${line.colour}` }} />
@@ -85,7 +85,7 @@ function LineRow({ line, now, open, onToggle }: { line: LineDef; now: number; op
                         {stopName(c.stopId, lang)}
                         {place && <span className="text-ink-soft"> · {place}</span>}
                       </button>
-                      {printed?.returnOnly && (
+                      {(conflict || printed?.returnOnly) && (
                         <span className={`ml-1.5 rounded-full px-1.5 py-px text-[10px] font-semibold ${conflict ? 'tone-warn' : 'bg-black/5 text-ink-soft'}`}>
                           {conflict ? t.sourcesDisagree : t.returnOnly}
                         </span>

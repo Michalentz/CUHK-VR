@@ -68,7 +68,7 @@ Columns: **S4** = current central timetable (2026-09-01) · **S4a / brief** = ar
 | Sequence | Same as Line 1, except **College is Return Only** | Not mentioned anywhere else |
 | Days | Working & exam days only | n/a |
 | Departures | Flexible, about 8–10 min, during six peak periods | n/a |
-| **Status** | `VERIFIED_IN_PRIMARY_TIMETABLE` + `TRIAL`; whether it still runs = `REQUIRES_MANUAL_CONFIRMATION` | |
+| **Status** | `VERIFIED_IN_PRIMARY_TIMETABLE` + `TRIAL`; still running = `OWNER_CONFIRMED` (4 Dec 2026, D14) | |
 
 ### 3.3 Line 2: Library Route
 
@@ -90,6 +90,8 @@ The brief says Line 3 must not be omitted, and it isn't: it is in the **current 
 | Departures | Flexible: "depart when they are full" | Flexible at peak, fixed 8-min intervals otherwise | "first-come-first-served" |
 | Weekends / PH | **Not operated** | 08:00–00:00 every 8 min | "operates on teaching days" |
 | **Status** | `VERIFIED_IN_PRIMARY_TIMETABLE` (route and periods; departures flexible) | `SOURCE_UNREACHABLE` + `CONFLICTING_INFORMATION` | `CONFLICTING_INFORMATION` |
+
+**Owner, 4 Dec 2026 (D12, D15; conflict C13):** Line 3 drives Line 1's whole road. Going down it stops at Staff Residence, College (both: "Staff Residence/College" is two stops), School of Music and Zhang Ling Bin Building. Going up it stops at every Line 1 stop. The timetable lists only the four stops, so the extra up stops are marked as disputed and can be switched off.
 
 App display rule (from the brief, still applies): during the S4 periods, show **"Flexible departure — buses depart when full."** No exact departure times and no exact ETAs. Any animated Line 3 bus is labelled *illustrative*.
 
@@ -220,7 +222,7 @@ The 2026 January–August dates (S10) will also be loaded so the calendar covers
 
 ## 7. On-site verification checklist (for the owner or classmates)
 
-**Done instead of Method A: the owner's route drawing (2026-12-04).** The owner drew the routes and stops on the official map (decisions D6–D9). The AI matched the drawing to OpenStreetMap roads. **To check the result, open `survey/route-interpretation.png`:** a to-scale, north-up map of every path and platform, plus the two turn points. Please look especially at the Line 3 turnaround, which is assumed. The red-dot tool (`survey/stop-marking-map.png`, `tools/read_stop_marks.py`) still works if a stop needs moving.
+**Done instead of Method A: the owner's route drawing (2026-12-04).** The owner drew the routes and stops on the official map (decisions D6–D9). The AI matched the drawing to OpenStreetMap roads and drew the result to scale in `survey/route-interpretation.png`; **the owner confirmed the stop positions on it (D16)**. The red-dot tool (`survey/stop-marking-map.png`, `tools/read_stop_marks.py`) still works if a stop needs moving.
 
 **Method B: phone GPS on site (most accurate).** Record **phone GPS readings in WGS-84**, for example from a GPS-logger app. **Don't** copy coordinates from Amap, Baidu or WeChat maps: they use shifted coordinate systems.
 
@@ -233,19 +235,21 @@ For each of the 10 stops in §4.1:
 
 Questions to settle:
 - [x] Is **Zhang Ling Bin Building** the building formerly called **Teaching D**? Yes: Teaching D is the part nearest Teaching C (owner, 2026-12-04)
-- [ ] Is **Line 1-Support** still running (trial began 7 Sep 2026)?
-- [ ] On Line 3, is "Staff Residence/College" one stop or two?
-- [ ] Where does Line 3 turn round after Zhang Ling Bin Building? The app assumes the next small roundabout (`l3-turn` on `survey/route-interpretation.png`)
+- [x] Is **Line 1-Support** still running (trial began 7 Sep 2026)? Yes (owner, 4 Dec 2026)
+- [x] On Line 3, is "Staff Residence/College" one stop or two? Two: it stops at both (owner, 4 Dec 2026)
+- [x] Where does Line 3 turn round after Zhang Ling Bin Building? It doesn't: it drives Line 1's whole road (owner, 4 Dec 2026)
 - [ ] Conflict C12: does Line 2 really stop at the Student Centre going down? The timetable says "Return Only"
+- [ ] Conflict C13: does Line 3 really stop at every Line 1 stop going up? The timetable lists four stops
 - [ ] Which timetable runs during university breaks (Independent Exploration Period, the CNY break outside the statutory dates)?
 - [ ] Do exam-day weekends really use the working-day timetable?
-- [ ] Rough end-to-end trip times (Staff Residence → Conference Complex, → University Library), to calibrate the simulation
+- [x] Rough end-to-end trip time Staff Residence → Conference Complex: about 10 minutes including stops (owner, 4 Dec 2026)
+- [ ] Rough trip time Staff Residence → University Library on Line 2
 
 ---
 
 ## 8. Simulation parameters that must stay configurable (no published values)
 
-- Segment travel times between consecutive stops (initial estimate: route length from road geometry ÷ an assumed average speed, labelled *estimate*)
+- Segment travel times between consecutive stops: route length from road geometry ÷ an average speed chosen so that Line 1 takes **about 10 minutes** from Staff Residence to Conference Complex, including stops (owner, D17; `src/data/transport/calibration.ts`). Labelled *estimate*
 - Dwell time per stop (initial estimate: 30 s; 60 s at termini)
 - Turnaround time at Returning Stops
 - Number of simulated vehicles on flexible services (L1-Support, L3). Only *illustrative* buses, never presented as a fleet size

@@ -126,7 +126,8 @@ Nothing could be retrieved. The only record of its contents is the project brief
 | C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map labels neither of them "Seventh College"; S6 mentions walking "through the Seventh College" | Unresolved at audit time. It affects building labels, not routes. **Resolved:** the Seventh College is the Duan Family College (owner-confirmed, D11). |
 | C10 | "Eighth College" naming | Official map: 第八书院 "Eighth College"; OSM: "第八学院 / The Eighth College" | Use the official map name. The OSM tag looks like a typo. |
 | C11 | Middle campus membership | OSM relation 10129044 leaves out the Middle Campus outline; the official map and timetable treat the School of Music as part of the campus | Include the Middle Campus (way 1551687669) in scope. |
-| C12 | Line 2 at Student Centre / Shaw College *(added after Prompt 03)* | S4: "Student Centre/Shaw College (Return Only / 仅返程)". The owner, from riding the bus: going down, Line 2 stops at the Student Centre; going up, at Shaw College. | **Simulation follows the owner** (D9): one stop per direction at two different places. Status `CONFLICTING_INFORMATION`. The app shows the official wording next to the owner's observation. A single setting switches back to the official "return only" reading. |
+| C12 | Line 2 at Student Centre / Shaw College *(added after Prompt 03)* | S4: "Student Centre/Shaw College (Return Only / 仅返程)". The owner, from riding the bus: going down, Line 2 stops at the Student Centre; going up, at Shaw College. | **Simulation follows the owner** (D9): one stop per direction at two different places. Status `CONFLICTING_INFORMATION`. The app shows the official wording next to the owner's observation. A single setting, `CONFIG.transport.followOwnerReports` in `src/config.ts`, switches back to the official "return only" reading. |
+| C13 | Line 3 stops going up *(added after Prompt 04)* | S4: Line 3 is "Staff Residence/College ⇔ School of Music ⇔ Zhang Ling Bin Building (Returning Stop)". The owner, from riding the bus: Line 3 drives Line 1's whole road; going down it stops as the timetable says, and going up it stops at **every Line 1 stop**, including Conference Complex, Teaching Complex, Dao Yuan Building East and Research Complex - University Sports Hall. | **Simulation follows the owner** (D12). Status `CONFLICTING_INFORMATION`. The four extra calls are tagged `disputed` in `src/data/transport/routes.ts` and marked "Sources disagree" in the app. The same setting as C12 switches back to the timetable's four stops. |
 
 ---
 
@@ -139,9 +140,9 @@ Nothing could be retrieved. The only record of its contents is the project brief
 - U4. Does "24:00" mean 00:00 on the next calendar day, still belonging to the previous service day? Assumed yes.
 - U5. Does "Working & Exam Days" mean **exam days that fall on weekends use the working-day timetable**? Assumed yes (for example Sun 20, Sat 26 and Sun 27 Dec 2026).
 - U6. Which timetable runs on **university-only holidays** that are not statutory holidays (for example 25 Jan – 4 Feb 2027 of the university CNY break) and in the Independent Exploration Period? **Unknown.** The app will show "timetable for this day not verified".
-- U7. Is **Line 1-Support** still running after its trial began on 7 Sep 2026? Unknown.
-- U8. Is "Staff Residence/College" on Line 3 **one boarding point or two**? Unknown.
-- U9. Fleet sizes, journey times between stops and dwell times are **not published anywhere**. The simulation will use clearly labelled, configurable estimates.
+- U7. Is **Line 1-Support** still running after its trial began on 7 Sep 2026? **Answered (D14): yes, the owner confirms it still runs.**
+- U8. Is "Staff Residence/College" on Line 3 **one boarding point or two**? **Answered (D15): two; Line 3 stops at both.**
+- U9. Fleet sizes, journey times between stops and dwell times are **not published anywhere**. The simulation will use clearly labelled, configurable estimates, scaled to the owner's end-to-end trip time (D17).
 
 **Stops and geography**
 - G1. **No stop has an official coordinate.** OSM has no shuttle stops.
@@ -163,9 +164,9 @@ Nothing could be retrieved. The only record of its contents is the project brief
 |---|---|---|---|
 | Line 1 (main) | S4 (eff. 2026-09-01) | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
 | Line 1 late-night one-way | S4 | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
-| Line 1-Support (trial) | S4 | VERIFIED_IN_PRIMARY_TIMETABLE + TRIAL; current status REQUIRES_MANUAL_CONFIRMATION | Yes, labelled "trial, flexible departures" |
+| Line 1-Support (trial) | S4 | VERIFIED_IN_PRIMARY_TIMETABLE + TRIAL; still running, OWNER_CONFIRMED (D14) | Yes, labelled "trial, flexible departures" |
 | Line 2 | S4 | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
-| Line 3 Meet-Class Service | S4 | VERIFIED_IN_PRIMARY_TIMETABLE (route and periods); departures flexible | Yes, as an *illustrative* flexible service with no exact ETAs |
+| Line 3 Meet-Class Service | S4 + owner | VERIFIED_IN_PRIMARY_TIMETABLE (periods); road and stops going up from the owner, CONFLICTING_INFORMATION (C13); departures flexible | Yes, as an *illustrative* flexible service with no exact ETAs |
 | Line 3 Express (brief/S5 version) | brief only (S5 unreachable) | SOURCE_UNREACHABLE + CONFLICTING_INFORMATION | No; shown in a "verification" panel |
 | Line 4 College South | S4a (2025) | **SUPERSEDED** | No; shown in a "verification" panel |
 | Line 1A Peak Service | brief only (S5 unreachable) | SOURCE_UNREACHABLE + REQUIRES_MANUAL_CONFIRMATION | No (the brief also says to show it only once verified) |
@@ -209,6 +210,12 @@ The owner drew the bus routes on the official campus map ([prompts/03](prompts/0
 | D9 | Line 2 at Student Centre / Shaw College | Owner: going down, Line 2 stops at the **Student Centre**; going up, at **Shaw College**. The official timetable says "Student Centre/Shaw College (Return Only / 仅返程)". This is conflict C12 below: the simulation follows the owner, and the app shows both statements. |
 | D10 | School of Music naming | Kept: the two-domed building is "School of Music", and the violin-shaped building (OSM: 图书馆) is "School of Music Library". |
 | D11 | Duan Family College | **Owner-confirmed:** OSM's "Seventh College" is the Duan Family College (resolves C9). |
+| D12 | Line 3 road and stops *(Prompt 04)* | Owner: Line 3 drives **the same road as Line 1**, to Conference Complex and back; there is no turnaround after Zhang Ling Bin Building, so the assumed one was removed. Going down it stops as the timetable says; going up it stops at every Line 1 stop. The up stops beyond the timetable are conflict C13. |
+| D13 | Line 2 loop *(Prompt 04)* | Owner-confirmed as modelled: down the shared road, the green path at the intersection by Dao Yuan Building, turn round at the University Library, back the same way and up to Staff Residence, then down again. |
+| D14 | Line 1-Support *(Prompt 04)* | Owner: still running (4 Dec 2026). Status `OWNER_CONFIRMED` replaces `REQUIRES_MANUAL_CONFIRMATION` (answers U7). |
+| D15 | Line 3 "Staff Residence/College" *(Prompt 04)* | Owner: both stops (answers U8). |
+| D16 | Stop positions *(Prompt 04)* | Owner: the platforms on the to-scale check map `survey/route-interpretation.png` are on the right stretches of road. |
+| D17 | Trip time *(Prompt 04)* | Owner: Line 1 takes **about 10 minutes** from Staff Residence to Conference Complex, including stops. Stored in `src/data/transport/calibration.ts`; Milestone 4 scales the simulated speed to it and labels times as estimates. |
 
 ### 7.1 Identifications made by the AI during Milestone 2
 

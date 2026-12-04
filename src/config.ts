@@ -7,6 +7,11 @@ export const CONFIG = {
   pathLift: 0.35,
   /** Camera limits (metres) and field of view (degrees; widened on portrait phones, see fovFor). */
   camera: { minDistance: 35, maxDistance: 3600, fov: 38, minHorizontalFov: 34 },
+  /**
+   * Shuttle stops reported by the project owner that the printed timetable does not list
+   * (conflicts C12 and C13 in docs/SOURCE_AUDIT.md). false = follow the printed timetable only.
+   */
+  transport: { followOwnerReports: true },
   /** Number of decorative trees scattered inside the campus outlines (deterministic). */
   treeCount: 1400,
 } as const;

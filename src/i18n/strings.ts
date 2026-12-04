@@ -67,7 +67,7 @@ const en = {
   services: 'Services',
   nearby: 'Nearby',
   timetableStop: 'Timetable stop',
-  stopPosition: "Position: from the owner's route map, placed on the OpenStreetMap road (about ±20 m)",
+  stopPosition: "Position: from the owner's route map, placed on the OpenStreetMap road and checked by the owner (about ±20 m)",
   sourcesDisagree: 'Sources disagree',
 };
 
@@ -138,7 +138,7 @@ const zh: Strings = {
   services: '途经线路',
   nearby: '附近',
   timetableStop: '时刻表站名',
-  stopPosition: '位置：根据项目作者的线路图，置于 OpenStreetMap 道路上（误差约±20米）',
+  stopPosition: '位置：根据项目作者的线路图置于 OpenStreetMap 道路上，并经项目作者核对（误差约±20米）',
   sourcesDisagree: '来源信息冲突',
 };
 

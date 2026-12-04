@@ -48,7 +48,7 @@ export interface StopRecord {
 }
 
 export type PathId = 'trunk-down' | 'trunk-up' | 'l2-down' | 'l2-up';
-export type MarkerId = 'l2-branch' | 'l3-turn';
+export type MarkerId = 'l2-branch';
 
 /** One stop platform on a path, from tools/build_routes.py. */
 export interface Platform {
@@ -100,6 +100,11 @@ export interface TripLeg {
   from: LegPoint;
   to: LegPoint;
   calls: StopId[];
+  /**
+   * Calls that rest on the owner's report against the printed timetable (conflicts C12, C13).
+   * They are dropped when CONFIG.transport.followOwnerReports is false.
+   */
+  disputed?: StopId[];
 }
 
 export interface TimetableStop {

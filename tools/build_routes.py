@@ -148,7 +148,7 @@ def main():
             'coordinateSystem': 'local metres: x east, z south of 22.6905 N, 114.2035 E',
             'directions': DEF['directions'],
             'attribution': ['Road geometry: (c) OpenStreetMap contributors, ODbL'],
-            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale.',
+            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04).',
         },
         'paths': paths, 'markers': markers, 'platforms': platforms,
     }
@@ -184,7 +184,7 @@ def plot(net, fn):
         c = 'red' if p['pathId'].startswith('l2') else ('#1f3fbf' if p['direction'] == 'down' else '#6f8cff')
         ax.plot(*p['position'], 'o', color=c, ms=6, mec='k', mew=0.6)
         ax.annotate(p['id'], p['position'], fontsize=6.5, xytext=(4, 4), textcoords='offset points')
-    # where Line 2 leaves the shared road, and where Line 3 is assumed to turn round
+    # where Line 2 leaves the shared road
     pts = [tuple(q) for q in net['paths']['trunk-down']['centreline']]
     cum = cumulative(pts)
     for mid, m in net['markers'].items():
@@ -192,7 +192,7 @@ def plot(net, fn):
         t = (m['down'] - cum[i]) / ((cum[i + 1] - cum[i]) or 1)
         x, z = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
         ax.plot(x, z, marker='D', color='#f2a900', ms=9, mec='k', mew=0.8, zorder=5)
-        label = {'l2-branch': 'Line 2 leaves the shared road', 'l3-turn': 'Line 3 turns round (ASSUMED)'}.get(mid, mid)
+        label = {'l2-branch': 'Line 2 leaves and rejoins the shared road'}.get(mid, mid)
         ax.annotate(label, (x, z), xytext=(10, -14), textcoords='offset points', fontsize=9, fontweight='bold', color='#7a5200')
     ax.set_aspect('equal'); ax.invert_yaxis(); ax.legend(loc='lower left', fontsize=8)
     fig.text(0.01, 0.005, "Road and building geometry (c) OpenStreetMap contributors, ODbL. Stops placed from the project owner's "

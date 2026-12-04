@@ -36,8 +36,7 @@
     }
   },
   "markers": {
-    "l2-branch": { "path": "trunk", "node": 5258880335, "note": "Line 2 leaves and rejoins the shared route here" },
-    "l3-turn": { "path": "trunk", "node": 5258880339, "note": "ASSUMPTION: where Line 3 turns round after Zhang Ling Bin Building is not known; the simulation turns it at this small roundabout, the next junction after the stop" }
+    "l2-branch": { "path": "trunk", "node": 5258880335, "note": "Line 2 leaves and rejoins the shared route here" }
   },
   "stops": [
     { "stopId": "staff-residence", "path": "trunk", "anchor": [-705, -512], "note": "blue mark at the start of the line, beside Duan Family College and Staff Residence 3" },

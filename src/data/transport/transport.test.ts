@@ -62,21 +62,32 @@ describe('stops and lines (current official timetable S4, 2026-09-01)', () => {
 });
 
 describe('stop calls follow the timetable', () => {
-  // Owner-reported exception to the printed "Return Only" (conflict C12, decision D9).
-  const OWNER_OVERRIDES = new Set(['L2:student-centre-shaw']);
-
-  it('calls only at stops printed for the line, honouring "Return Only" except where the owner overrode it', () => {
+  it('calls only at stops printed for the line, honouring "Return Only", unless the call is marked as disputed', () => {
     for (const l of SIMULATED_LINES) {
       const printed = new Map(l.timetableStops.map((t) => [t.stopId, t]));
       for (const leg of l.legs!) {
         const direction = network.paths[leg.path].direction;
         for (const stop of leg.calls) {
+          if (leg.disputed?.includes(stop)) continue;
           expect(printed.has(stop), `${l.id} calls at ${stop}`).toBe(true);
-          if (printed.get(stop)!.returnOnly && direction === 'down') expect(OWNER_OVERRIDES.has(`${l.id}:${stop}`), `${l.id} ${stop}`).toBe(true);
+          expect(Boolean(printed.get(stop)!.returnOnly) && direction === 'down', `${l.id} ${stop} is return only`).toBe(false);
         }
       }
       for (const t of l.timetableStops) expect(l.legs!.some((leg) => leg.calls.includes(t.stopId as never)), `${l.id} never calls at ${t.stopId}`).toBe(true);
     }
+  });
+
+  it('flags every line with an owner-reported call as conflicting, and lists the call among its stops', () => {
+    for (const l of SIMULATED_LINES) {
+      for (const leg of l.legs!) {
+        for (const stop of leg.disputed ?? []) {
+          expect(leg.calls, `${l.id} ${leg.path}`).toContain(stop);
+          expect(l.status, l.id).toContain('CONFLICTING_INFORMATION');
+        }
+      }
+    }
+    expect(LINES.L2.legs!.flatMap((x) => x.disputed ?? [])).toEqual(['student-centre-shaw']); // C12
+    expect(LINES.L3.legs!.flatMap((x) => x.disputed ?? [])).toHaveLength(4); // C13
   });
 
   it('has a platform for every call, inside the leg, in travel order', () => {

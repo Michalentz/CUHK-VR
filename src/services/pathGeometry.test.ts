@@ -26,7 +26,7 @@ describe('PathSampler', () => {
   });
 
   it('places marker positions inside their paths', () => {
-    for (const m of ['l2-branch', 'l3-turn'] as const) {
+    for (const m of ['l2-branch'] as const) {
       for (const path of ['trunk-down', 'trunk-up'] as const) {
         const s = legPointS(path, m);
         expect(s).toBeGreaterThan(0);

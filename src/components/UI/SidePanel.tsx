@@ -1,11 +1,12 @@
 import { useT } from '../../i18n/strings';
 import { useAppStore, type PanelTab } from '../../state/useAppStore';
+import { ShuttlePanel } from '../Transport/ShuttlePanel';
 import { AboutPanel } from './AboutPanel';
 import { BuildingList } from './BuildingList';
 
 /**
- * Left panel on wide screens; bottom sheet on phones. More tabs (shuttle routes, walking
- * directions, AI assistant, saved places) arrive with later milestones.
+ * Left panel on wide screens; bottom sheet on phones. More tabs (walking directions, AI
+ * assistant) arrive with later milestones.
  */
 export function SidePanel() {
   const t = useT();
@@ -15,6 +16,7 @@ export function SidePanel() {
   const setOpen = useAppStore((s) => s.setPanelOpen);
   const tabs: { id: PanelTab; label: string }[] = [
     { id: 'buildings', label: t.buildings },
+    { id: 'shuttles', label: t.shuttles },
     { id: 'about', label: t.about },
   ];
 
@@ -27,7 +29,7 @@ export function SidePanel() {
         className="glass absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 z-30 flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-ink shadow-lg sm:left-4 md:bottom-auto md:top-24"
       >
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-        {t.buildings}
+        {tabs.find((x) => x.id === tab)?.label ?? t.buildings}
       </button>
     );
   }
@@ -58,7 +60,7 @@ export function SidePanel() {
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
-      {tab === 'buildings' ? <BuildingList /> : <AboutPanel />}
+      {tab === 'buildings' ? <BuildingList /> : tab === 'shuttles' ? <ShuttlePanel /> : <AboutPanel />}
     </aside>
   );
 }

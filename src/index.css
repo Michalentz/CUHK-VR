@@ -85,6 +85,55 @@ body {
     color: white;
     transition: opacity 0.3s ease;
   }
+  /* shuttle stop badges (drei <Html>, tappable) */
+  .stop-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background: var(--color-ink);
+    padding: 0.3rem;
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    box-shadow: 0 0 0 2px white, 0 2px 8px rgb(31 37 53 / 0.3);
+    cursor: pointer;
+  }
+  .stop-badge span {
+    padding-right: 0.3rem;
+  }
+  .stop-badge:hover {
+    background: #3a4360;
+  }
+  .stop-badge:focus-visible {
+    outline: 3px solid #ff8a1f;
+    outline-offset: 2px;
+  }
+  .stop-badge-selected,
+  .stop-badge-selected:hover {
+    background: #ff8a1f;
+  }
+  .line-badge {
+    display: inline-flex;
+    min-width: 1.7rem;
+    height: 1.35rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.45rem;
+    padding: 0 0.3rem;
+    font-size: 12px;
+    font-weight: 800;
+    color: white;
+  }
+  .line-badge-dashed {
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 4px, transparent 4px 8px);
+  }
+  .tone-ok { background: #e3f5e6; color: #1d6b2c; }
+  .tone-warn { background: #fff2d6; color: #8a5a00; }
+  .tone-bad { background: #fde4e1; color: #9b2c1f; }
+  .tone-info { background: #e2efff; color: #1c4f9c; }
   .label-sub {
     font-weight: 500;
     opacity: 0.8;

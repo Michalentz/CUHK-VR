@@ -21,3 +21,6 @@ Thumbs.db
 
 # Generated crops from tools/read_stop_marks.py
 survey/marks/
+
+# Python bytecode
+__pycache__/

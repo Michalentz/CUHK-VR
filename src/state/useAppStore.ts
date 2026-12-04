@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { areaViewPoints, type ViewPoint } from '../services/cameraViews';
 import type { CampusAreaId } from '../types/geography';
+import type { LineId } from '../types/transport';
 
 export type Language = 'en' | 'zh';
-export type PanelTab = 'buildings' | 'about';
+export type PanelTab = 'buildings' | 'shuttles' | 'about';
 
 /**
  * A request for the camera to fly somewhere; `nonce` makes repeated requests distinct.
@@ -19,12 +20,19 @@ interface AppState {
   language: Language;
   selectedBuildingId: string | null;
   hoveredBuildingId: string | null;
+  /** a stop marker (see stopMarkers.ts); selecting one clears the building selection and vice versa */
+  selectedStopKey: string | null;
+  /** a line shown on its own on the map; the others are faded */
+  highlightedLine: LineId | null;
   panelTab: PanelTab;
   panelOpen: boolean;
   flyTo: FlyToRequest | null;
   setLanguage: (l: Language) => void;
   selectBuilding: (id: string | null) => void;
   hoverBuilding: (id: string | null) => void;
+  selectStop: (key: string | null) => void;
+  clearSelection: () => void;
+  highlightLine: (id: LineId | null) => void;
   setPanelTab: (t: PanelTab) => void;
   setPanelOpen: (open: boolean) => void;
   requestFlyTo: (target: ViewPoint, distance: number) => void;
@@ -42,13 +50,18 @@ export const useAppStore = create<AppState>((set) => ({
   language: initialLanguage,
   selectedBuildingId: null,
   hoveredBuildingId: null,
+  selectedStopKey: null,
+  highlightedLine: null,
   panelTab: 'buildings',
   // open beside the map on laptops and landscape tablets; closed where it would cover the map
   panelOpen: typeof window !== 'undefined' ? window.innerWidth >= 768 && window.innerWidth > window.innerHeight : true,
   flyTo: null,
   setLanguage: (language) => set({ language }),
-  selectBuilding: (selectedBuildingId) => set({ selectedBuildingId }),
+  selectBuilding: (selectedBuildingId) => set(selectedBuildingId ? { selectedBuildingId, selectedStopKey: null } : { selectedBuildingId }),
   hoverBuilding: (hoveredBuildingId) => set({ hoveredBuildingId }),
+  selectStop: (selectedStopKey) => set(selectedStopKey ? { selectedStopKey, selectedBuildingId: null } : { selectedStopKey }),
+  clearSelection: () => set({ selectedBuildingId: null, selectedStopKey: null }),
+  highlightLine: (highlightedLine) => set({ highlightedLine }),
   setPanelTab: (panelTab) => set({ panelTab, panelOpen: true }),
   setPanelOpen: (panelOpen) => set({ panelOpen }),
   requestFlyTo: (target, distance) => set({ flyTo: { kind: 'point', target, distance, nonce: ++nonce } }),

@@ -1,4 +1,5 @@
 import { CampusScene } from './components/CampusScene/CampusScene';
+import { StopCard } from './components/Transport/StopCard';
 import { BuildingCard } from './components/UI/BuildingCard';
 import { SidePanel } from './components/UI/SidePanel';
 import { TopBar } from './components/UI/TopBar';
@@ -19,6 +20,7 @@ export default function App() {
       <TopBar />
       <SidePanel />
       <BuildingCard />
+      <StopCard />
       <footer className="pointer-events-none absolute bottom-1 right-2 z-20 hidden max-w-[60vw] text-right text-[10px] leading-tight text-ink/60 md:block">
         <p>{t.attribution}</p>
         <p>{t.prototypeNotice}</p>

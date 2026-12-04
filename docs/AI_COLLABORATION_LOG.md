@@ -86,3 +86,65 @@ Still open:
 - Owner confirmation of the three position-matched building names (SOURCE_AUDIT §7.1).
 - The red-dot stop map (D4). It is needed for exact stop positions in Milestone 3. Until it arrives, Milestone 3 will place each stop at the road point nearest its anchor building and mark it as provisional.
 - Frame rate on real phones and iPads is not measured yet. The headless check uses software rendering, so it shows correctness, not speed.
+
+### Prompt 03: owner's reply to Milestone 2, with a route map
+Verbatim: [prompts/03-milestone-2-review-and-route-map.md](prompts/03-milestone-2-review-and-route-map.md). The AI's follow-up questions and the owner's answers are there too.
+
+- The owner confirmed that the Seventh College is the Duan Family College. They also sent crops of the official map for Teaching A and the School of Music. The AI compared both with the OSM footprints: Teaching A matches. For the School of Music, the label sits on the violin-shaped building, which OSM tags as a library. The owner chose to keep the current names.
+- **Instead of the red-dot method, the owner drew the bus routes on the official map:** black for the shared route, green for Line 2's branch, blue and red marks for stops. The AI read the drawing at high zoom. It matched each mark to a stop name in the official timetable, then asked about the four points the drawing left open: where Line 2 ends, the three red dots against the two stops in the timetable, stop sides, and the School of Music names.
+- **The owner's answer about the Student Centre / Shaw College stop contradicts the official timetable's "Return Only".** The AI recorded this as conflict C12 rather than silently picking one side. It follows the owner in the simulation and shows both statements in the app.
+- Decisions D6–D11 are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md) §7.0.
+
+### Milestone 3: shuttle data, routes and stops (done by the AI)
+No new prompt from the owner. The work follows the master brief and the Prompt 03 decisions (D6–D11).
+
+What the AI built:
+1. **Route geometry from the owner's drawing.**
+   - `tools/road_graph.py` builds a drivable road graph from the raw OpenStreetMap extracts.
+   - `tools/build_routes.py` routes the shared road and Line 2's branch through landmark points read from the drawing, in both directions. It places each stop as a pair of platforms, one on each side of the road (D8), or as two separate places for Student Centre / Shaw College (D9).
+   - Output: `src/data/transport/routeNetwork.generated.json`.
+   - A to-scale check map for the owner: `survey/route-interpretation.png`.
+2. **Transport data** (`src/data/transport/`):
+   - the ten stops of the current timetable, with statuses and sources;
+   - every line, including Line 3, plus Line 4, Line 3 Express and Line 1A as records that never run in the app;
+   - the timetable as printed;
+   - the 2026 and 2027 public-holiday and make-up-day calendar, and the 2026–27 academic calendar.
+3. **Timetable logic** (`src/services/`):
+   - campus time is always Shanghai time, whatever the visitor's timezone;
+   - the service-day rules choose which printed timetable applies and disclose any unverified case;
+   - line status gives the next departure, or the current service period for lines without fixed times.
+
+   No arrival time is estimated yet; that needs journey times, which come with the bus simulation in Milestone 4.
+4. **Map and interface:**
+   - **Map:** coloured route lines drawn side by side on shared roads. Their spacing is in screen pixels, so they stay readable from the whole-campus view down to street level. Line 1-Support is dashed.
+   - **Stops:** a small shelter at every platform and a tappable stop badge.
+   - **Stop card:** which lines call and towards where, with notes, nearby buildings and sources.
+   - **Shuttles tab:**
+     - today's timetable type, with holiday and break disclosures, and campus time;
+     - every line with "running / not running" and its next departure;
+     - the stops in order, with "Return only" and "Sources disagree" marks;
+     - "Show on map";
+     - a collapsed list of old and unverified lines and stop names;
+     - the sources.
+
+How it was checked:
+- 77 unit tests. They cover:
+  - the stops and lines rules from the brief;
+  - every stop call having a platform on the right path, in travel order;
+  - the calendar rules, with real 2026–27 dates;
+  - the timetable texts in both languages;
+  - the camera framing.
+- The screenshot run now also opens the Shuttles tab, shows Line 2 on the map, and taps a stop, at laptop, iPad and phone sizes.
+
+Problems found by the AI's own tests and screenshot review, and fixed:
+- **Buses off the drawn road.** A test found bus paths running up to 26 m from any drawn road. Six unnamed one-way junction ways on University Drive (roundabout halves, slip roads) were missing from the 3D map, because the corridor filter kept only ways named 大学道. The geography build now includes them (D3 updated). A test checks that every 2 m of every bus path lies on a drawn road.
+- **Student Centre badge missing.** The HTML overlay mounted together with the 3D canvas came out empty, so the Student Centre stop badge never appeared. Overlay layers now mount one frame later, and all 11 stop badges were checked in the page.
+- **Stop tap cleared itself.** Tapping a stop badge also reached the 3D scene underneath, which treated it as a tap on empty ground and cleared the selection. The badge now stops the tap.
+- **Phone camera stayed zoomed out.** When a tall card left only a strip of map at the top, the camera never framed the stop. The fit now re-centres at every distance it tries; a regression test covers the phone case.
+- **Label under a stop badge.** The "Lower Campus" label sat under a stop badge. Area labels now go at the point inside each campus furthest from its edges and from the stops.
+- **"Show on map" on portrait screens.** On an iPad it left most of the screen empty. It now uses the same turn-to-fit framing as the whole-campus view.
+
+Still open:
+- The owner should check `survey/route-interpretation.png`, especially the assumed Line 3 turnaround (TRANSPORT_DATA_VERIFICATION §7).
+- Conflict C12 (Student Centre going down), whether Line 1-Support still runs, and whether Line 3's "Staff Residence/College" is one stop or two.
+- Next-bus times at each stop, the animated buses and the simulation notice come in Milestone 4.

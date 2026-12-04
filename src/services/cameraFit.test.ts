@@ -26,6 +26,25 @@ function project(camera: THREE.PerspectiveCamera, target: THREE.Vector3, dir: TH
 }
 
 describe('camera framing', () => {
+  it('frames a small place close up even when a tall card leaves only a strip of map at the top (phone)', () => {
+    const phone: Viewport = { width: 390, height: 844 };
+    const strip: Insets = { top: 108, right: 0, bottom: 544, left: 0 }; // free area: y 108-300
+    const camera = cameraFor(phone);
+    const square = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dz]) => new THREE.Vector3(380 + dx * 70, 40, -150 + dz * 70));
+    const f = frameView({ camera, points: square, dir: DIR, viewport: phone, insets: strip, minDistance: 120 });
+    expect(f.distance).toBeLessThan(1200);
+    const c = camera.clone();
+    c.position.copy(f.target).addScaledVector(DIR, f.distance);
+    c.lookAt(f.target);
+    c.updateMatrixWorld(true);
+    for (const p of square) {
+      const v = p.clone().project(c);
+      const y = ((1 - v.y) / 2) * phone.height;
+      expect(y).toBeGreaterThanOrEqual(strip.top);
+      expect(y).toBeLessThanOrEqual(phone.height - strip.bottom);
+    }
+  });
+
   const laptop: Viewport = { width: 1440, height: 900 };
   const panels: Insets = { top: 110, right: 0, bottom: 8, left: 356 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceToPolygonEdge, pointInPolygon } from '../../utils/geometry2d';
+import { distanceToPolygonEdge, distanceToPolyline, pointInPolygon } from '../../utils/geometry2d';
 import { geography } from './index';
 
 const polys = geography.campusAreas.map((a) => a.polygon);
@@ -21,10 +21,18 @@ describe('generated campus geography (scope rules from docs/SOURCE_AUDIT.md D3)'
     for (const p of geography.paths) for (const [x, z] of p.points) expect(nearCampus(x, z, 12.01), p.osmId).toBe(true);
   });
 
-  it('allows only University Drive (大学道) outside the outlines', () => {
+  it('allows only University Drive (大学道) and its one-way junction ways outside the outlines', () => {
     const corridor = geography.roads.filter((r) => r.kind === 'corridor');
-    expect(corridor.length).toBeGreaterThan(0);
-    for (const r of corridor) expect(r.name).toBe('大学道');
+    const drive = corridor.filter((r) => r.name === '大学道');
+    expect(drive.length).toBeGreaterThan(0);
+    // a junction way must be unnamed, one-way, and share a point with University Drive or another junction way
+    const junctions = corridor.filter((r) => r.name !== '大学道');
+    for (const r of junctions) {
+      expect(r.name, r.osmId).toBeNull();
+      expect(r.oneway, r.osmId).toBe(true);
+      const touches = corridor.some((o) => o !== r && r.points.some(([x, z]) => distanceToPolyline(x, z, o.points) < 1));
+      expect(touches, r.osmId).toBe(true);
+    }
   });
 
   it('has a terrain grid matching its declared size', () => {

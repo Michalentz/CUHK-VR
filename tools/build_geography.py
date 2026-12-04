@@ -13,7 +13,8 @@ Scope rules (docs/SOURCE_AUDIT.md, decision D3):
   - Features are kept only inside the three campus outlines (Upper, Lower, Middle), with a
     small buffer so roads reach the gates.
   - Exception: the University Drive (大学道) corridor between the campus areas, which the
-    shuttles use. It is kept as road geometry only.
+    shuttles use. It is kept as road geometry only, together with its unnamed one-way junction
+    ways (roundabout halves and slip roads) that join it inside the corridor box.
 """
 import json, math, pathlib, time
 
@@ -157,6 +158,32 @@ for e in road_els:
                   'nameEn': 'University Drive', 'oneway': t.get('oneway') == 'yes', 'width': ROAD_WIDTH[t['highway']],
                   'points': [to_local(p['lat'], p['lon']) for p in e['geometry']]})
 
+# Junction connectors: unnamed one-way ways (roundabout halves, slip roads) inside the corridor box
+# that join University Drive, directly or through another connector. The shuttles turn through them.
+in_box = lambda e: all(CORRIDOR_BOX[0] <= p['lat'] <= CORRIDOR_BOX[1] and CORRIDOR_BOX[2] <= p['lon'] <= CORRIDOR_BOX[3] for p in e['geometry'])
+emitted = {f"way/{i}" for i in corridor_ids}
+joined = {n for e in road_els if e['type'] == 'way' and e['id'] in corridor_ids for n in e['nodes']}
+connectors = {}
+for e in campus_els + road_els:
+    t = e.get('tags', {})
+    if (e['type'] == 'way' and t.get('highway') == 'unclassified' and t.get('oneway') == 'yes' and not t.get('name')
+            and f"way/{e['id']}" not in emitted and in_box(e)):
+        connectors.setdefault(e['id'], e)
+connector_ids = []
+grew = True
+while grew:
+    grew = False
+    for i, e in connectors.items():
+        if i not in connector_ids and joined & set(e['nodes']):
+            connector_ids.append(i); joined |= set(e['nodes']); grew = True
+# a connector that also enters a campus outline was clipped there: keep it whole instead
+roads = [r for r in roads if not (r['kind'] == 'campus' and int(r['osmId'][4:]) in connector_ids)]
+for i in sorted(connector_ids):
+    e = connectors[i]
+    roads.append({'osmId': f"way/{i}", 'kind': 'corridor', 'highway': 'unclassified', 'name': None,
+                  'nameEn': 'University Drive junction', 'oneway': True, 'width': ROAD_WIDTH['unclassified'] * 0.6,
+                  'points': [to_local(p['lat'], p['lon']) for p in e['geometry']]})
+
 # ---------- paths ----------
 PATH_WIDTH = {'footway': 2.4, 'pedestrian': 4.0, 'steps': 2.0, 'path': 1.8, 'cycleway': 2.4}
 paths = []
@@ -252,6 +279,6 @@ data = {
 }
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-print(f"buildings {len(buildings)}, roads {len(roads)} (corridor ways {corridor_ids}), paths {len(paths)}, areas {len(areas)}, gates {len(gates)}")
+print(f"buildings {len(buildings)}, roads {len(roads)} (corridor ways {corridor_ids}, junction connectors {sorted(connector_ids)}), paths {len(paths)}, areas {len(areas)}, gates {len(gates)}")
 print(f"terrain {rows}x{cols}, base elevation {BASE_ELEVATION} m, campus relief {round(max(campus_samples) - BASE_ELEVATION, 1)} m")
 print('bounds', data['bounds'], 'size', OUT.stat().st_size // 1024, 'KiB')

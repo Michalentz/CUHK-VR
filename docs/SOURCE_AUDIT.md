@@ -123,9 +123,10 @@ Nothing could be retrieved. The only record of its contents is the project brief
 | C6 | Line 1 frequency and late service | Brief/S4a: weekends every 10 min; late service every 30 min from 22:30. S4: every 5 min every day; late every 15 min from 22:15 | Use S4. |
 | C7 | Line 2 frequency | Brief/S4a: every 10 min 07:05–23:55. S4: every 5 min 07:03–23:58. S6: a different holiday pattern | Use S4. |
 | C8 | School of Music on Line 1 | S4a: late-night one-way only. S4: all day, both directions | Use S4. |
-| C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map labels neither of them "Seventh College"; S6 mentions walking "through the Seventh College" | Unresolved at audit time. It affects building labels, not routes. **Milestone 2:** provisionally resolved as Duan Family College (§7.1, M2-1). |
+| C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map labels neither of them "Seventh College"; S6 mentions walking "through the Seventh College" | Unresolved at audit time. It affects building labels, not routes. **Resolved:** the Seventh College is the Duan Family College (owner-confirmed, D11). |
 | C10 | "Eighth College" naming | Official map: 第八书院 "Eighth College"; OSM: "第八学院 / The Eighth College" | Use the official map name. The OSM tag looks like a typo. |
 | C11 | Middle campus membership | OSM relation 10129044 leaves out the Middle Campus outline; the official map and timetable treat the School of Music as part of the campus | Include the Middle Campus (way 1551687669) in scope. |
+| C12 | Line 2 at Student Centre / Shaw College *(added after Prompt 03)* | S4: "Student Centre/Shaw College (Return Only / 仅返程)". The owner, from riding the bus: going down, Line 2 stops at the Student Centre; going up, at Shaw College. | **Simulation follows the owner** (D9): one stop per direction at two different places. Status `CONFLICTING_INFORMATION`. The app shows the official wording next to the owner's observation. A single setting switches back to the official "return only" reading. |
 
 ---
 
@@ -190,21 +191,34 @@ The brief's four status values (VERIFIED_IN_PRIMARY_TIMETABLE, VERIFIED_IN_SECON
 |---|---|---|
 | D1 | Route set | **The current official set is simulated:** Line 1, Line 1 late one-way, Line 1-Support, Line 2, Line 3 Meet-Class. Line 4, Line 3 Express and Line 1A are kept as non-simulated records in a verification panel. The owner didn't pick an option explicitly, so the audit's recommendation was applied. It is easy to change: the Line 4 data is retained. |
 | D2 | Teaching D vs Zhang Ling Bin Building | **Confirmed by the owner from local knowledge:** "Teaching building D and Zhanglinbun building are the same building but just a different part of the building. The one considered teaching D is nearest to teaching C." |
-| D3 | Scope | **Accepted:** Upper, Middle and Lower campus are in scope. Buses leave the campus briefly on University Drive (大学道), which the owner confirmed; it is rendered as a road ribbon only. "Fairy Lake Campus" is excluded. |
+| D3 | Scope | **Accepted:** Upper, Middle and Lower campus are in scope. Buses leave the campus briefly on University Drive (大学道), which the owner confirmed; it is rendered as a road ribbon only. "Fairy Lake Campus" is excluded. Milestone 3 adds University Drive's unnamed one-way junction ways (roundabout halves and slip roads) where the shuttles turn, also as road geometry only. A test checks that every bus path runs on a drawn road. |
 | D4 | Stop positions | The owner will mark stops with **red dots on a 2D map**. Because the official illustrated map is not to scale, a to-scale OSM map was generated for this: `survey/stop-marking-map.png` (0.5 m/pixel, north up, contains no red). `tools/read_stop_marks.py` converts the dots to WGS-84. Dots placed from memory on this map should be accurate to roughly 10–20 m, versus tens of metres on the illustrated map. Stops get `coordinateConfidence: "OWNER_MARKED_ON_MAP"`. |
 | D5 | Line 1-Support colour | Light blue, dashed (a variant of Line 1 blue). |
 
 Route colours: Line 1 blue · Line 1-Support light blue, dashed · Line 2 orange · Line 3 green · Line 4 purple (record only) · Line 1A yellow, dashed (record only).
 
-### 7.1 Identifications made by the AI during Milestone 2 (not yet owner-confirmed)
+### 7.0 Decisions from the owner's route map (Prompt 03, 2026-12-04)
+
+The owner drew the bus routes on the official campus map ([prompts/03](prompts/03-milestone-2-review-and-route-map.md)). This replaces the red-dot method of D4: stops are now located from this drawing, matched to OSM roads.
+
+| # | Question | Outcome |
+|---|---|---|
+| D6 | Route geometry | **All lines share one road route** (black line): Staff Residence → Upper Campus colleges → University Drive past the Eighth College and School of Music → Research Complex / Sports Hall → Lower Campus south road → east road past Teaching Complex → Conference Complex. Buses use it in both directions. |
+| D7 | Line 2's own road | Line 2 leaves the shared route at the junction by Dao Yuan Building. It takes the road past Shaw College and the Student Centre to the University Library, **turns round there**, and returns the same way. |
+| D8 | Stop sides | "Going down" means towards Lower Campus. **Every stop is a pair**, one on each side of the road, and each direction uses the stop on its right (traffic drives on the right). This includes the two places where the owner drew a single dot (Staff Residence, Teaching Complex). |
+| D9 | Line 2 at Student Centre / Shaw College | Owner: going down, Line 2 stops at the **Student Centre**; going up, at **Shaw College**. The official timetable says "Student Centre/Shaw College (Return Only / 仅返程)". This is conflict C12 below: the simulation follows the owner, and the app shows both statements. |
+| D10 | School of Music naming | Kept: the two-domed building is "School of Music", and the violin-shaped building (OSM: 图书馆) is "School of Music Library". |
+| D11 | Duan Family College | **Owner-confirmed:** OSM's "Seventh College" is the Duan Family College (resolves C9). |
+
+### 7.1 Identifications made by the AI during Milestone 2
 
 These affect building labels only, not routes. The app flags each one: the building card shows "Name: matched to the official map by position", and tests check that the flag stays.
 
 | # | OSM footprint | Shown as | Evidence | Status |
 |---|---|---|---|---|
-| M2-1 | way/1280431228, tagged "Seventh College (第七书院)" | **Duan Family College / 永平书院**, with "Seventh College / 第七书院" kept as search aliases | The official May 2026 map labels the same position "Duan Family College / 永平书院" and shows no separate Seventh College. S6's directions ("through the Seventh College" from the Staff Residence stop) fit this footprint's position next to the staff residences. | Inferred; resolves C9 provisionally. Owner confirmation welcome. |
-| M2-2 | way/1551981936 (unnamed) | Teaching A / 教学楼A | Its position matches the "Teaching A" label on the official map, beside Teaching B and C. | Inferred. |
-| M2-3 | way/1551647496 (unnamed) | School of Music / 音乐学院 | Its position matches the "School of Music" label on the official map, beside the Eighth College. | Inferred. |
+| M2-1 | way/1280431228, tagged "Seventh College (第七书院)" | **Duan Family College / 永平书院**, with "Seventh College / 第七书院" kept as search aliases | The official May 2026 map labels the same position "Duan Family College / 永平书院" and shows no separate Seventh College. S6's directions ("through the Seventh College" from the Staff Residence stop) fit this footprint's position next to the staff residences. | **Owner-confirmed (D11).** |
+| M2-2 | way/1551981936 (unnamed) | Teaching A / 教学楼A | Its position matches the "Teaching A" label on the official map: east of the Administration Building plaza, beside Teaching B and the Teaching Complex. The owner's crop of the official map (Prompt 03) shows the same building. | Inferred; consistent with the owner's crop. |
+| M2-3 | way/1551647496 (unnamed) | School of Music / 音乐学院 | The two-lobed footprint matches the two domed buildings of the School of Music complex on the official map, beside the Eighth College. | Naming kept by the owner (D10). |
 
 Building heights come from OSM `height` or `building:levels` tags where present. Otherwise they are estimates from the official map's drawing (storey counts) or a per-category default, and the app labels them "approx." (约). Nothing outside the campus outlines and University Drive is modelled: the ground fades out about 150 m beyond the campus.
 

@@ -70,3 +70,26 @@ export function hashString(s: string): number {
   }
   return h >>> 0;
 }
+
+/**
+ * A point well inside a polygon and away from the `avoid` points: the grid point that maximises
+ * the smaller of its distance to the outline and to the nearest avoided point.
+ */
+export function labelPoint(poly: readonly XZ[], avoid: readonly XZ[] = [], step = 10): XZ {
+  const xs = poly.map((p) => p[0]);
+  const zs = poly.map((p) => p[1]);
+  let best: XZ = [xs.reduce((a, b) => a + b, 0) / xs.length, zs.reduce((a, b) => a + b, 0) / zs.length];
+  let bestScore = -Infinity;
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += step) {
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += step) {
+      if (!pointInPolygon(x, z, poly)) continue;
+      let score = distanceToPolygonEdge(x, z, poly);
+      for (const [ax, az] of avoid) score = Math.min(score, Math.hypot(x - ax, z - az));
+      if (score > bestScore) {
+        bestScore = score;
+        best = [x, z];
+      }
+    }
+  }
+  return best;
+}

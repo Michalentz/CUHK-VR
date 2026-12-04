@@ -74,9 +74,9 @@ export const BUILDING_CATALOG: Record<string, BuildingCatalogEntry> = {
   'way/1280428956': { id: 'ling-college', nameEn: 'Ling College', nameZh: '道扬书院', category: 'college', nameSource: 'OFFICIAL_MAP', levelsEstimate: 18, landmark: true },
   'way/1280431227': { id: 'minerva-college', nameEn: 'Minerva College', nameZh: '厚含书院', category: 'college', nameSource: 'OFFICIAL_MAP', levelsEstimate: 16, landmark: true },
   'way/1280431228': {
-    id: 'duan-family-college', nameEn: 'Duan Family College', nameZh: '永平书院', category: 'college', nameSource: 'IDENTIFIED_BY_POSITION', levelsEstimate: 16,
+    id: 'duan-family-college', nameEn: 'Duan Family College', nameZh: '永平书院', category: 'college', nameSource: 'OFFICIAL_MAP', levelsEstimate: 16,
     aliases: ['Seventh College', '第七书院'], landmark: true,
-    note: 'OpenStreetMap labels this footprint "Seventh College (第七书院)"; the official May 2026 map labels the same position "Duan Family College (永平书院)". Treated as the same college; not yet confirmed by the owner.', noteZh: 'OpenStreetMap 将此轮廓标注为“第七书院”；官方 2026 年 5 月版地图在同一位置标注“永平书院”。视为同一书院，尚未经项目作者确认。',
+    note: 'OpenStreetMap labels this footprint "Seventh College (第七书院)"; the official May 2026 map labels the same position "Duan Family College (永平书院)". The project owner confirmed they are the same college.', noteZh: 'OpenStreetMap 将此轮廓标注为“第七书院”；官方 2026 年 5 月版地图在同一位置标注“永平书院”。项目作者已确认二者为同一书院。',
   },
   'way/544131078': { id: 'amenity-centre', nameEn: 'Amenity Centre', nameZh: '服务中心', category: 'service', nameSource: 'OFFICIAL_MAP', levelsEstimate: 4, landmark: true },
   'way/1280431244': { id: 'sf-express', nameEn: 'SF Express', nameZh: '顺丰速运', category: 'service', nameSource: 'OSM_NAME', levelsEstimate: 2 },

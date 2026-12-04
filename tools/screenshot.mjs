@@ -33,7 +33,7 @@ for (const vp of viewports) {
   const panelButton = page.getByRole('button', { name: /^(Buildings|建筑)$/ });
   if (await panelButton.count()) await panelButton.first().click();
   await page.getByPlaceholder(/Search buildings|搜索建筑/).fill('library');
-  await page.getByRole('button', { name: /University Library/ }).first().click();
+  await page.locator('aside').getByRole('button', { name: /University Library/ }).first().click();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/${vp.name}-selected.png` });
 
@@ -44,6 +44,20 @@ for (const vp of viewports) {
   await page.getByRole('button', { name: /^(All|Whole campus|全校|全校园)$/ }).first().click();
   await page.waitForTimeout(2000);
   await page.screenshot({ path: `${out}/${vp.name}-all.png` });
+
+  // shuttles: open the tab, expand Line 2, show it on the map, then open a stop
+  const reopen = page.getByRole('button', { name: /^(Buildings|建筑|Shuttles|校巴|About|关于)$/ });
+  if (await reopen.count()) await reopen.first().click();
+  await page.getByRole('tab', { name: /^(Shuttles|校巴)$/ }).click();
+  await page.getByRole('button', { name: /Line 2/ }).first().click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${out}/${vp.name}-shuttles.png` });
+  await page.getByRole('button', { name: /^(Show on map|在地图上显示)$/ }).click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/${vp.name}-line2.png` });
+  await page.getByRole('button', { name: 'Student Centre', exact: true }).click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/${vp.name}-stop.png` });
   console.log(`${vp.name}: ${errors.length ? errors.length + ' console error(s)' : 'no console errors'}`);
   for (const e of errors.slice(0, 5)) console.log('   ', e.slice(0, 300));
   failures += errors.length;

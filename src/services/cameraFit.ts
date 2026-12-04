@@ -67,46 +67,54 @@ export interface Frame { target: THREE.Vector3; distance: number }
 
 /**
  * Frames a set of points: finds the closest camera distance along `dir` at which all of them
- * project inside the part of the screen not covered by panels, then shifts the target so the
- * points sit in the middle of that free area. Pure maths: works without WebGL.
+ * project inside the part of the screen not covered by panels, with the target shifted so the
+ * points sit in the middle of that free area. The shift is worked out afresh at every distance
+ * tried, so the search also works when the free area is far from the screen centre (a phone
+ * with a tall card at the bottom). Pure maths: works without WebGL.
  */
 export function frameView({ camera, points, dir, viewport: vp, insets = NO_INSETS, pad = 16, minDistance = 40, maxDistance = 4000 }: FrameOptions): Frame {
   scratch.copy(camera);
-  const box = new THREE.Box3().setFromPoints(points);
-  const target = box.getCenter(new THREE.Vector3());
-  const tmp = new THREE.Vector3();
-  const tmp2 = new THREE.Vector3();
-  let distance = maxDistance;
+  const centre = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+  const freeX = (insets.left + vp.width - insets.right) / 2;
+  const freeY = (insets.top + vp.height - insets.bottom) / 2;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
 
-  for (let pass = 0; pass < 3; pass++) {
-    // closest distance that still fits (fitting only gets easier as the camera backs away)
-    let lo = minDistance, hi = maxDistance;
-    place(scratch, target, dir, hi);
-    if (fits(scratch, points, vp, insets, pad)) {
-      place(scratch, target, dir, lo);
-      if (fits(scratch, points, vp, insets, pad)) hi = lo;
-      else for (let i = 0; i < 28; i++) {
-        const mid = (lo + hi) / 2;
-        place(scratch, target, dir, mid);
-        if (fits(scratch, points, vp, insets, pad)) hi = mid; else lo = mid;
-      }
+  /** Target that puts the points' screen box in the middle of the free area at this distance. */
+  const centredAt = (distance: number) => {
+    const target = centre.clone();
+    // translating the camera parallel to the ground shifts ground points exactly; a second step
+    // corrects for points above the ground (roofs)
+    for (let k = 0; k < 2; k++) {
+      place(scratch, target, dir, distance);
+      const box = screenBox(scratch, points, vp);
+      if (!box) break;
+      const from = screenToPlane(scratch, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, vp, target.y, a);
+      const to = screenToPlane(scratch, freeX, freeY, vp, target.y, b);
+      if (!Number.isFinite(from.x + to.x + from.z + to.z)) break;
+      target.x += from.x - to.x;
+      target.z += from.z - to.z;
     }
-    distance = hi;
-    if (pass === 2) break;
-
-    // re-centre: move the target so the points' screen box sits in the middle of the free area
     place(scratch, target, dir, distance);
-    const b = screenBox(scratch, points, vp);
-    if (!b) break;
-    const freeX = (insets.left + vp.width - insets.right) / 2;
-    const freeY = (insets.top + vp.height - insets.bottom) / 2;
-    const from = screenToPlane(scratch, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, vp, target.y, tmp);
-    const to = screenToPlane(scratch, freeX, freeY, vp, target.y, tmp2);
-    if (!Number.isFinite(from.x + to.x + from.z + to.z)) break;
-    target.x += from.x - to.x;
-    target.z += from.z - to.z;
+    return target;
+  };
+  const fitsAt = (distance: number) => {
+    centredAt(distance);
+    return fits(scratch, points, vp, insets, pad);
+  };
+
+  // closest distance that still fits (with re-centring, fitting only gets easier further away)
+  let lo = minDistance;
+  let hi = maxDistance;
+  if (fitsAt(lo)) hi = lo;
+  else if (fitsAt(hi)) {
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2;
+      if (fitsAt(mid)) hi = mid;
+      else lo = mid;
+    }
   }
-  return { target, distance };
+  return { target: centredAt(hi), distance: hi };
 }
 
 /**

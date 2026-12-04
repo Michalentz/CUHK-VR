@@ -46,7 +46,13 @@ describe('campus buildings', () => {
   });
 
   it('marks position-matched names so the UI can flag them', () => {
-    for (const id of ['teaching-a', 'school-of-music', 'duan-family-college'])
+    for (const id of ['teaching-a', 'school-of-music'])
       expect(buildings.find((b) => b.id === id)?.nameSource).toBe('IDENTIFIED_BY_POSITION');
+  });
+
+  it('shows the Seventh College footprint as Duan Family College (owner-confirmed), searchable by either name', () => {
+    expect(searchBuildings(buildings, '第七书院')[0].id).toBe('duan-family-college');
+    expect(searchBuildings(buildings, 'Seventh College')[0].id).toBe('duan-family-college');
+    expect(buildings.find((b) => b.id === 'duan-family-college')?.nameZh).toBe('永平书院');
   });
 });

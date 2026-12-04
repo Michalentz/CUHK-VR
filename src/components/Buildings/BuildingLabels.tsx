@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { campusBuildings, terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
 import { AREA_LABEL, AREA_SHORT } from '../../i18n/strings';
+import { STOP_MARKERS } from '../../services/stopMarkers';
 import { useAppStore } from '../../state/useAppStore';
+import { labelPoint } from '../../utils/geometry2d';
 import { buildingTopY } from './Buildings';
 
 interface LabelDef {
@@ -36,9 +38,10 @@ const buildingLabels: LabelDef[] = campusBuildings
     buildingId: b.id,
   }));
 
+// area names sit well inside each campus and away from the shuttle stop badges
+const stopPoints = STOP_MARKERS.map((m) => m.position);
 const areaLabels: LabelDef[] = geography.campusAreas.map((a) => {
-  const cx = a.polygon.reduce((s, p) => s + p[0], 0) / a.polygon.length;
-  const cz = a.polygon.reduce((s, p) => s + p[1], 0) / a.polygon.length;
+  const [cx, cz] = labelPoint(a.polygon, stopPoints);
   return { key: `area-${a.id}`, position: [cx, terrain.heightAt(cx, cz) + 90, cz], en: AREA_LABEL[a.id].en, zh: AREA_LABEL[a.id].zh, shortEn: AREA_SHORT[a.id].en, maxDistance: 99999, kind: 'area' };
 });
 

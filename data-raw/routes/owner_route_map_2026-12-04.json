@@ -1,0 +1,55 @@
+{
+  "source": "Owner's hand-drawn route map on the official May 2026 campus map (docs/prompts/03-milestone-2-review-and-route-map.md), read by the AI and matched to OpenStreetMap roads. Decisions D6-D9 in docs/SOURCE_AUDIT.md section 7.0. The official map is not to scale, so via points were chosen by landmark: each note says which landmark the drawing passes.",
+  "directions": {
+    "down": "towards Lower Campus (Staff Residence -> Conference Complex / University Library)",
+    "up": "towards Staff Residence"
+  },
+  "laneOffsetM": 1.6,
+  "platformOffsetM": 1.2,
+  "paths": {
+    "trunk": {
+      "nameEn": "Shared route: Staff Residence - Conference Complex",
+      "via": [
+        { "node": 11885478975, "note": "Staff Residence terminus: north end of the road west of Duan Family College (drawing: line starts at the Duan Family College label, below Staff Residence 3)" },
+        { "node": 11160179221, "note": "junction west of the Amenity Centre (drawing: line runs down past the Amenity Centre, then turns east)" },
+        { "node": 11160179225, "note": "junction north of Muse College (drawing: line turns south between Muse and Diligentia Colleges)" },
+        { "node": 11160179106, "note": "south of Diligentia College, where the road drops to University Drive" },
+        { "node": 11145959914, "note": "University Drive, west of the Middle Campus (drawing: line runs down the west side past the Eighth College)" },
+        { "node": 6742070466, "note": "University Drive, east of the Eighth College and School of Music" },
+        { "node": 6861210295, "note": "Lower Campus west entrance, by the Research Complex" },
+        { "node": 5258880335, "note": "junction west of the tennis courts where Line 2 branches off (drawing: green line starts here)" },
+        { "node": 5258880336, "note": "junction south of the tennis courts; start of the south road" },
+        { "node": 5258880339, "note": "small roundabout east of Teaching C (drawing: line continues east along the south road)" },
+        { "node": 6861210134, "note": "east road beside Teaching Complex A, near the East Gate (drawing: line turns north)" },
+        { "node": 6861210128, "note": "north-east corner (drawing: line turns west)" },
+        { "node": 6861210145, "note": "mini-roundabout south of the conference buildings (drawing: line turns north)" },
+        { "node": 6861210147, "note": "Conference Complex terminus (drawing: line ends at the Conference Complex I label)" }
+      ]
+    },
+    "l2": {
+      "nameEn": "Line 2 branch: Dao Yuan junction - University Library",
+      "via": [
+        { "node": 5258880335, "note": "branch point on the shared route (drawing: green line starts here)" },
+        { "node": 5258880330, "note": "bend west of Shaw College (drawing: green line runs north past Cheng Dao Building)" },
+        { "node": 6861164066, "note": "University Library terminus: road end north of the library (drawing: green line ends at the library); owner: Line 2 turns round here" }
+      ]
+    }
+  },
+  "markers": {
+    "l2-branch": { "path": "trunk", "node": 5258880335, "note": "Line 2 leaves and rejoins the shared route here" },
+    "l3-turn": { "path": "trunk", "node": 5258880339, "note": "ASSUMPTION: where Line 3 turns round after Zhang Ling Bin Building is not known; the simulation turns it at this small roundabout, the next junction after the stop" }
+  },
+  "stops": [
+    { "stopId": "staff-residence", "path": "trunk", "anchor": [-705, -512], "note": "blue mark at the start of the line, beside Duan Family College and Staff Residence 3" },
+    { "stopId": "college", "path": "trunk", "anchor": [-565, -300], "note": "pair of blue marks between Muse College and Diligentia College" },
+    { "stopId": "school-of-music", "path": "trunk", "anchor": [-290, 262], "note": "pair of blue marks on University Drive by the Eighth College and School of Music (the official map also paints BUS here)" },
+    { "stopId": "research-sports-hall", "path": "trunk", "anchor": [215, 222], "note": "pair of blue marks between the Bell Tower / Research Complex and the University Sports Hall" },
+    { "stopId": "dao-yuan-east", "path": "trunk", "anchor": [425, 105], "note": "pair of blue marks by the tennis courts, west of H.L. Tu Building, east of Dao Yuan Building" },
+    { "stopId": "zhang-ling-bin", "path": "trunk", "anchor": [660, -100], "note": "pair of blue marks on the south road between Zhang Ling Bin Building and Teaching C" },
+    { "stopId": "teaching-complex", "path": "trunk", "anchor": [845, -300], "note": "blue mark by Teaching Complex A and the East Gate; owner: one stop on each side of the road" },
+    { "stopId": "conference-complex", "path": "trunk", "anchor": [670, -446], "note": "pair of blue marks between the Run Run Shaw International Conference Centre and Conference Complex II" },
+    { "stopId": "student-centre-shaw", "path": "l2", "directions": ["down"], "anchor": [381, -153], "nameEn": "Student Centre", "nameZh": "学生中心", "note": "red mark by the Student Centre; owner: Line 2 stops here going down (conflict C12: the timetable says return only)" },
+    { "stopId": "student-centre-shaw", "path": "l2", "directions": ["up"], "anchor": [302, -36], "nameEn": "Shaw College", "nameZh": "逸夫书院", "note": "red mark by Shaw College; owner: Line 2 stops here going up" },
+    { "stopId": "university-library", "path": "l2", "anchor": [480, -263], "note": "red mark at the end of the green line, by the University Library" }
+  ]
+}

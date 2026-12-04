@@ -122,6 +122,8 @@ Note: Line 1-Support has the same "flexible peak" character and also starts at 0
 
 ### 4.1 Stops in the current timetable (S4)
 
+**Update after Prompt 03 (owner's route map):** every stop is a pair, one on each side of the road, and each direction uses the stop on its right. Stop positions are now derived from the owner's drawing on the official map. Each is snapped to the matching OSM road at the landmark the owner marked, on the right-hand side for its direction, with `coordinateConfidence: "OWNER_ROUTE_MAP_SNAPPED_TO_OSM"`. The official map is not to scale, so positions along the road are approximate (roughly ±20 m). The route itself follows OSM roads.
+
 | Stop ID | EN (S4) | ZH (S4) | Served by (direction) | Anchor (OSM) | Anchor centroid lat, lon | Location notes |
 |---|---|---|---|---|---|---|
 | `staff-residence` | Staff Residence | 教职员宿舍 | L1 ⇔ origin; L1-late terminal; L1S origin; L2 origin; L3 origin (as "Staff Residence/College") | Staff Residence 1–5: way/654203144, 654203143, 654203142, 654203141, 1280431226 | SR2: 22.694313, 114.195655 | S6: Minerva residents walk "through the Seventh College" (way/1280431228, 22.694633, 114.196704) from this stop |
@@ -132,7 +134,7 @@ Note: Line 1-Support has the same "flexible peak" character and also starts at 0
 | `zhang-ling-bin` | Zhang Ling Bin Building | 张灵斌楼 | L1 ⇔; L1-late; L1S ⇔; **L3 returning stop** | OSM tags it as **"Teaching D / 教学楼D"**: way/544063810 | 22.691270, 114.208857 | Formerly the "Teaching D" stop. Teaching D is the wing nearest Teaching C (owner-confirmed, §5) |
 | `teaching-complex` | Teaching Complex | 综合教学楼 | L1 ⇔; L1-late; L1S ⇔ | Teaching Complex way/1162754688 | 22.693490, 114.211137 | OSM has one footprint for Tx A–D |
 | `conference-complex` | Conference Complex | 会议楼 | L1 returning stop; **L1-late origin**; L1S returning stop | Not named in OSM. Nearby: RRS Int'l Conference Centre way/556004691; Liwen Hall way/1162754685; mini-roundabouts node/6861210128, node/6861210145 | ICC 22.694142, 114.209804 | Cx I / Cx II appear on the official map near the East Gate |
-| `student-centre-shaw` | Student Centre/Shaw College | 学生中心/逸夫书院 | **L2 return only** | Student Centre way/556004687; Shaw College A way/675768172 | 22.691476, 114.207527; 22.690595, 114.206957 | Served on the leg back toward Staff Residence only (interpretation U2) |
+| `student-centre-shaw` | Student Centre/Shaw College | 学生中心/逸夫书院 | S4: **L2 return only**. Owner (Prompt 03): L2 stops at the **Student Centre going down** and at **Shaw College going up** (conflict C12) | Student Centre way/556004687; Shaw College A way/675768172 | 22.691476, 114.207527; 22.690595, 114.206957 | Two physical stops sharing one timetable name. The simulation follows the owner (D9). |
 | `university-library` | University Library | 大学图书馆 | L2 returning stop | University Library way/544063811; entrance node/5259253228 | 22.692299, 114.208229 | |
 
 ### 4.2 Stop names from superseded or unreachable sources (records kept, not simulated)
@@ -218,7 +220,7 @@ The 2026 January–August dates (S10) will also be loaded so the calendar covers
 
 ## 7. On-site verification checklist (for the owner or classmates)
 
-**Method A: red dots on the to-scale map (chosen by the owner).** Mark `survey/stop-marking-map.png` following the instructions printed on it, save it as `survey/stop-marking-map-marked.png`, then run `python tools/read_stop_marks.py`. That prints a WGS-84 coordinate for every red dot and saves crops so the hand-written numbers can be matched to stop IDs.
+**Done instead of Method A: the owner's route drawing (2026-12-04).** The owner drew the routes and stops on the official map (decisions D6–D9). The AI matched the drawing to OpenStreetMap roads. **To check the result, open `survey/route-interpretation.png`:** a to-scale, north-up map of every path and platform, plus the two turn points. Please look especially at the Line 3 turnaround, which is assumed. The red-dot tool (`survey/stop-marking-map.png`, `tools/read_stop_marks.py`) still works if a stop needs moving.
 
 **Method B: phone GPS on site (most accurate).** Record **phone GPS readings in WGS-84**, for example from a GPS-logger app. **Don't** copy coordinates from Amap, Baidu or WeChat maps: they use shifted coordinate systems.
 
@@ -233,6 +235,8 @@ Questions to settle:
 - [x] Is **Zhang Ling Bin Building** the building formerly called **Teaching D**? Yes: Teaching D is the part nearest Teaching C (owner, 2026-12-04)
 - [ ] Is **Line 1-Support** still running (trial began 7 Sep 2026)?
 - [ ] On Line 3, is "Staff Residence/College" one stop or two?
+- [ ] Where does Line 3 turn round after Zhang Ling Bin Building? The app assumes the next small roundabout (`l3-turn` on `survey/route-interpretation.png`)
+- [ ] Conflict C12: does Line 2 really stop at the Student Centre going down? The timetable says "Return Only"
 - [ ] Which timetable runs during university breaks (Independent Exploration Period, the CNY break outside the statutory dates)?
 - [ ] Do exam-day weekends really use the working-day timetable?
 - [ ] Rough end-to-end trip times (Staff Residence → Conference Complex, → University Library), to calibrate the simulation

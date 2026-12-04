@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment and secrets (API keys stay server-side and out of git)
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Local copies of third-party official material (university timetable/map images,
+# page text). Kept for verification only; not redistributed with the code.
+research/snapshots/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Generated crops from tools/read_stop_marks.py
+survey/marks/

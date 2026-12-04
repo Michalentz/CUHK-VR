@@ -1,0 +1,205 @@
+# Source Audit: CUHK-SZ Wayfinder
+
+**Milestone 1 deliverable.** Audit carried out 2026-12-04 (Asia/Shanghai). All pages were fetched on that date unless noted otherwise.
+Route-by-route detail is in [TRANSPORT_DATA_VERIFICATION.md](TRANSPORT_DATA_VERIFICATION.md).
+
+> This is an independent student prototype, not an official university application. Nothing here replaces the university's own published timetable.
+
+---
+
+## 0. Headline findings
+
+1. **The transport data in the project brief is out of date.** The brief describes the central timetable *effective 23 August 2025*. The live official timetable page now shows a new timetable **effective 1 September 2026**. In the new timetable:
+   - **Line 4 (College South Route) no longer appears.**
+   - **Line 3 is in the primary timetable again**, now as a **"Meet-Class Service / 高峰线"** with a different route: *Staff Residence/College ⇔ School of Music ⇔ Zhang Ling Bin Building*.
+   - A new **"Line 1-Support / 1号支援"** has been running as a trial since 7 September 2026.
+   - **"Teaching D" has disappeared** from all routes. **"Zhang Ling Bin Building / 张灵斌楼"** is now in the same position in each sequence.
+   - **School of Music** is now served by Lines 1, 2 and 3 throughout the day, not only by the late-night Line 1 trip and the old Line 4.
+   - Line 2 now runs every 5 min (was 10). Line 1 runs every 5 min on weekends too (was 10). Line 1's late-night one-way service runs every 15 min from 22:15 (was every 30 min from 22:30).
+2. **The secondary "Tencent Lab" timetable (source 5) could not be reached.** Its domain does not resolve (DNS: non-existent domain), the Internet Archive has no copy, and web search found nothing. Its "Line 3 Express" and "Line 1A" details exist **only in the project brief** and cannot be independently verified.
+3. **The Campus VR tour contains no 3D models.** It is a 720yun/krpano tour of 294 cube-map 360° panoramas, with no geolocation. Even with permission to reuse it, nothing can be imported as geometry. Every building has to be built as a stylised approximation.
+4. **OpenStreetMap is a usable base, with gaps.** It has outlines for the Upper and Lower campus and a separate Middle (School of Music) campus outline, 87 building footprints (73 named), a service-road network and about 70 on-campus footways. It has **no shuttle stops** and no elevation data. The road the shuttles must use between the three campus areas, **University Drive / 大学道**, lies **outside** the OSM campus outlines.
+5. **No official coordinates exist for any shuttle stop.** Every stop location in the app will be provisional until someone checks it on campus.
+
+---
+
+## 1. Sources investigated
+
+| # | Source | URL | Date on source | Access result (2026-12-04) | Role in project |
+|---|---|---|---|---|---|
+| S1 | Official Campus VR tour | https://campusvr-en.cuhk.edu.cn/ | Project created 2020-03-15; last updated 2026-09-24 (from the page metadata) | Loaded. 720yun/krpano panorama tour, 294 scenes, no 3D assets | Architectural *visual* reference only |
+| S2 | Official campus map (EN) | https://www.cuhk.edu.cn/en/page/4908 | Map image "May 2026 Edition" (file `2026-06/map260512.jpg`) | Loaded. Map is one 7027×4251 illustrated image | Building inventory and names, relative layout |
+| S3 | Official campus map (ZH) | https://www.cuhk.edu.cn/zh-hans/page/4908 | Same image as S2 | Loaded | Chinese names; says "4条线路" (4 routes) |
+| S4 | Official central shuttle timetable (EN) | https://www.cuhk.edu.cn/en/page/492 | **"Effective from: 1 September 2026"** (image Last-Modified 2026-09-01) | Loaded. Timetable is one bilingual PNG image | **Primary schedule source** |
+| S4z | Official central shuttle timetable (ZH) | https://www.cuhk.edu.cn/zh-hans/page/492 | Same image as S4 (identical SHA-256) | Loaded | Chinese route and stop names |
+| S4a | **Archived** S4 (Internet Archive, 2025-11-26) | https://web.archive.org/web/20251126162447/https://www.cuhk.edu.cn/en/page/492 | "Effective from 23 August, 2025" | Loaded. HTML table | Superseded timetable; this is what the brief describes |
+| S5 | Secondary timetable (ZH) | https://tencentlab.cuhk.edu.cn/zh-hans/page/6185 | Unknown | **Failed**: DNS NXDOMAIN; no Internet Archive captures | Unverifiable |
+| S5e | Secondary timetable (EN) | https://tencentlab.cuhk.edu.cn/en/node/6187 | Unknown | **Failed**: same as S5 | Unverifiable |
+| S6 | Minerva College life guide | https://minerva.cuhk.edu.cn/en/page/81 | **No date on page** | Loaded | Cross-check only |
+| S7 | OpenStreetMap via Overpass API | https://www.openstreetmap.org/relation/10129044 | OSM database timestamp 2026-12-04T09:04Z | Loaded (queries in `data-raw/osm/`) | **Geometry**: outlines, footprints, roads, paths |
+| S9 | University academic calendar 2026-27 (tentative) | https://registry.cuhk.edu.cn/en/page/277 | 2026-27, marked tentative | Loaded | Teaching, exam and university make-up days |
+| S10 | State Council 2026 holiday notice | https://www.news.cn/politics/20251104/88bcffd88ae249e58c699b8772548e3d/c.html | Issued 2025-11-04 | Loaded | Statutory holidays and make-up workdays, 2026 |
+| S11 | State Council 2027 holiday notice (国办发明电〔2026〕10号) | https://www.gov.cn/zhengce/content/202611/content_7085101.htm | Issued 2026-11-05 | Loaded | Statutory holidays and make-up workdays, 2027 |
+
+S8 (technical documentation: React Three Fiber, Three.js, MapLibre, Anthropic) is consulted during implementation, not audited here.
+
+**Snapshot hashes (SHA-256)** of the local copies in the git-ignored `research/snapshots/`:
+
+| File | SHA-256 |
+|---|---|
+| official_timetable_effective_2026-09-01.png (S4 = S4z) | `152f8801ee9433a934b05350a6e2d412745f04d4c04f72911c6e6fa765336b2a` |
+| official_campus_map_2026-05.jpg (S2 = S3) | `8c941ddc2bd081c34ed9cac5d28b84ee441d58f8398eff21f4b9def66e60dd3d` |
+| data-raw/osm/osm_campus_features_2026-12-04.json | `e5c93ae56549e22a8884fdaed3df246bc627b4f952eb02f2eadbd8c0a9e5a34f` |
+| data-raw/osm/osm_roads_surroundings_2026-12-04.json | `2d0b19638f2c4a04b3baaed750b233cdac4c00e18bc15346f7dfa4a72cc8f0fd` |
+
+---
+
+## 2. What each source says
+
+### S1: Campus VR tour
+- Platform: 720yun (720云) hosting, krpano viewer, author account "视拓三维". 294 panorama scenes in 4 categories, stored as **cube-face images**.
+- **No GLB, GLTF, FBX, OBJ or other mesh assets** are referenced in the page. There are no latitude/longitude fields in the scene data either.
+- Scene names that matter for this project: *Campus Aerial view*, *Main Square*, *Main Square T-shape Crossing*, *Roundabout at College Station*, *Corridor between SC and TD*, *Zhang Ling Bin Building*, *Teaching A/B/C*, *Upper Campus Gate*, *North Gate of MUS & The Eighth College*, *South Gate of the MUS*, *The Fairy Lake, Middle Campus*, *Old Gate*, *East Gate*, *Staff Accommodation*. Full list: `research/snapshots/campus_vr_scene_list.txt`.
+- **Conclusion:** the owner has permission to reuse the VR material, but there is no 3D geometry in it to reuse. Ways it can still be used:
+  1. As visual reference for façades and colours while modelling approximations.
+  2. Optionally, an "Open in official 360° tour" link per building (scene deep-link format still to be checked).
+- The brief says panoramas must not be presented as 3D models. They won't be.
+
+### S2/S3: Official campus map (May 2026 edition)
+- A **hand-painted oblique illustration, not to scale**, rotated relative to north (the Lower Campus runs left to right along the bottom; in reality it runs SW to NE). It is good for *names and relative order*, not for coordinates.
+- No shuttle stops are marked. One painted "BUS" road marking appears on the road beside Eighth College.
+- **Labelled places (EN / ZH):** Staff Residence 1–5 / 教职员宿舍1–5; Duan Family College / 永平书院; Minerva College / 厚含书院; Amenity Centre / 服务中心; Muse College / 思廷书院; Ling College / 道扬书院; Diligentia College / 学勤书院; Harmonia College / 祥波书院; North Gate / 北门; Fairy Lake / 神仙湖; Fairy Lake Campus / 神仙湖校园 (dotted outline); Eighth College / 第八书院; School of Music / 音乐学院; Research Complex / 科研楼; Bell Tower / 钟楼; West Gate / 西门; Track and Field Ground / 田径场; Sports Complex / 综合运动馆; University Sports Hall / 大学体育馆; Zhi Xin Building / 知新楼; Zhi Ren Building / 志仁楼; Cheng Dao Building / 诚道楼; Le Tian Building / 乐天楼; Shaw College (West Block / East Block) / 逸夫书院（西座/东座）; Dao Yuan Building / 道远楼; Old South Gate / 老南门; Philip Yu Hong Wong Anita Fung Yee Leung Library / 黄宜弘梁凤仪伉俪图书馆; H.L. Tu Building / 涂辉龙楼; Lee Yin Yee Building / 李贤义楼; **Zhang Ling Bin Building / 张灵斌楼**; Student Centre / 学生中心; University Library / 大学图书馆; Ling Daoyang Memorial Garden / 凌道扬纪念园; Teaching A, B, C / 教学楼A, B, C (**no Teaching D**); Administration Building / 行政楼; Run Run Shaw International Conference Centre / 逸夫国际会议中心; Conference Complex I and II (Cx I, Cx II) / 会议楼I, II; Liwen Hall / 礼文堂; Teaching Complex A–D (Tx A–D) / 综合教学楼A–D座; East Gate / 东门; New South Gate / 新南门.
+- Text on the page: EN says *"The Campus Shuttle Bus has 3 routes"*; ZH says *"目前共有4条线路"* (currently 4 routes). Both say the routes link the Upper, Middle and Lower campus.
+
+### S4: Central timetable, effective 1 September 2026 (PRIMARY)
+Transcribed in full in TRANSPORT_DATA_VERIFICATION.md §2. In summary:
+- **Working & Exam Days:** Line 1 (every 5 min, 07:00–22:00); Line 1 one-way late return (every 15 min, 22:15–24:00); **Line 1-Support** (trial from 7 Sep; flexible, about every 8–10 min during six peak periods); Line 2 (every 5 min, 07:03–23:58); **Line 3 Meet-Class Service** (flexible, departs when full, same six peak periods).
+- **Weekends & Public Holidays:** Line 1 (every 5 min, 07:00–22:00); Line 1 late return (every 15 min, 22:15–24:00); Line 2 (every 5 min, 07:03–23:58). **No Line 1-Support and no Line 3.**
+- **No Line 4** on either day type.
+
+### S4a: Archived central timetable, effective 23 August 2025 (SUPERSEDED)
+This matches the project brief exactly: Lines 1, 2 and 4, with "Teaching D" on Lines 1 and 4, "College South" on Line 4, and Line 1 late-night service every 30 min from 22:30 via School of Music. Kept for history and for the alias analysis.
+
+### S5/S5e: Tencent Lab secondary timetable (UNREACHABLE)
+Nothing could be retrieved. The only record of its contents is the project brief: Line 3 Express (Staff Residence 2 ⇄ College Bus Station ⇄ Sports Hall ⇄ University Main Square) and Line 1A Peak Service (College Bus Station/College Temporary Station ⇄ Sports Hall ⇄ University Main Square ⇄ Teaching D ⇄ Teaching B). Both mention "Teaching D", which suggests the page dates from **before** September 2026. Note: CUHK's **Hong Kong** campus also runs a "Route 1A", so search results for "Line 1A" mostly concern Hong Kong. Those were ignored.
+
+### S6: Minerva College guide (undated)
+- Line 1: weekdays 7:00–22:00 every 5 min; 22:30–24:00 every 30 min one-way from the Conference Building to Staff Residence; weekends the same as weekdays.
+- Line 2: weekdays 7:03–23:58 every 5 min; holidays 7:05–22:05 every 10 min plus 22:10–24:00 every 5 min.
+- Line 3: "Peak service, operates on teaching days, first-come-first-served", six periods **7:40–9:00, 9:30–10:30, 11:30–12:30, 12:50–13:50, 14:30–15:30, 17:30–19:00**, "departing from Staff Residence and **returning to Teaching Building D**".
+- Stop guidance: for Minerva College, alight at the "Staff Dormitory" stop and walk through "the Seventh College", or alight at the "College Stop" and take the lift from B3 to Level 1 of Minerva College.
+- **Assessment:** the page mixes timetable generations. Line 2 matches 2026 (5 min, 07:03), while Line 1's late service matches 2025 (30 min, 22:30). It also has a holiday pattern for Line 2 that no central timetable shows. Use it for cross-checking only.
+
+### S7: OpenStreetMap
+- Campus outlines: relation **10129044** "香港中文大学（深圳）" = Upper Campus (way 544063816) + Lower Campus (way 533650675). The **Middle Campus / School of Music** is a *separate* way, **1551687669** ("香港中文大学(深圳)音乐学院", name:en "Middle Campus"), and is **not** a member of the relation.
+- Inside the outlines: 87 building footprints (73 named), 48 service roads, 70 footways, 4 steps, 9 gates, 3 entrances, 2 mini-roundabouts, sports pitches and grass areas. **No `highway=bus_stop` or `public_transport` objects.**
+- Named footprints include Teaching B, C, **D** (教学楼D), University Library, Student Centre, Administration Building, Run Run Shaw International Conference Centre, Liwen Hall, Teaching Complex, Research Complex, University Sports Hall, Sports Complex, Dao Yuan, Zhi Xin, Zhi Ren, Cheng Dao, Le Tian, H.L. Tu, Lee Yin Yee, Bell Tower, Qi Xian Building, Shaw College A–F, Diligentia A–C, Muse A–C, Harmonia A–D, Ling College, Minerva College, **Seventh College (第七书院)**, Staff Residence 1–5, The Eighth College (tagged "第八学院"), Amenity Centre (服务中心).
+- Roads linking the three campus areas: **University Drive / 大学道** (unclassified; partly one-way loops at the roundabouts) and **Mingde Drive / 明德道**. Both lie outside the campus outlines.
+- Licence: © OpenStreetMap contributors, ODbL 1.0. Attribution is required in the app and README.
+- Plots: [osm_campus_buildings.png](images/osm_campus_buildings.png), [osm_campus_roads.png](images/osm_campus_roads.png).
+
+### S9: Academic calendar 2026-27 (tentative)
+- Term 1: 7 Sep – 18 Dec 2026; exams **20–27 Dec 2026 (includes Sun 20, Sat 26, Sun 27)**; Independent Exploration Period 28 Dec 2026 – 10 Jan 2027.
+- Term 2: 11 Jan – 14 May 2027; exams 15–22 May 2027 (Sat–Sat). Summer session 31 May – 16 Jul 2027; exams 19–21 Jul 2027.
+- University make-up class day: **Sun 20 Sep 2026** (make-up for Fri 25 Sep).
+- University Chinese New Year holiday: **25 Jan – 14 Feb 2027**, longer than the statutory 5–13 Feb.
+- Notes: the 2027 make-up arrangements will be updated after the State Council notice (which was issued 5 Nov 2026); the calendar may not apply to Clinical Medicine students.
+
+### S10/S11: State Council holiday notices
+- **2026:** New Year 1–3 Jan (work Sun 4 Jan); Spring Festival 15–23 Feb (work Sat 14 Feb, Sat 28 Feb); Qingming 4–6 Apr; Labour Day 1–5 May (work Sat 9 May); Dragon Boat 19–21 Jun; Mid-Autumn 25–27 Sep; National Day 1–7 Oct (work Sun 20 Sep, Sat 10 Oct).
+- **2027:** New Year 1–3 Jan; Spring Festival 5–13 Feb (work Sun 31 Jan, Sun 14 Feb); Qingming 3–5 Apr; Labour Day 1–5 May (work Sat 8 May); Dragon Boat Wed 9 Jun (1 day); Mid-Autumn Wed 15 Sep (1 day); National Day 1–7 Oct (work Sun 26 Sep, Sat 9 Oct).
+
+---
+
+## 3. Conflicting information
+
+| # | Topic | Conflict | Resolution used in this audit |
+|---|---|---|---|
+| C1 | Number of routes | EN map: 3; ZH map: 4; brief: 1, 2, 3, 4 and 1A; current timetable (S4): **1, 1-Support, 2, 3** | Follow S4. One possible reading: EN counts numbered lines (1, 2, 3) and ZH counts services including 1-Support. **This is an interpretation, not stated anywhere.** |
+| C2 | Line 4 | In S4a (2025) and the brief; **absent from S4 (2026)** | Treat as **SUPERSEDED**. Keep the record but don't simulate it by default. |
+| C3 | Line 3 route | Brief/S5: Staff Residence 2 ⇄ College Bus Station ⇄ Sports Hall ⇄ University Main Square. S6: Staff Residence → … → Teaching Building D. **S4: Staff Residence/College ⇔ School of Music ⇔ Zhang Ling Bin Building** | Use S4. Keep the S5 version as an unverifiable historical record. |
+| C4 | Line 3 periods | S4: 07:40–09:00, 09:30–10:30, 11:30–13:50, 14:30–15:30, 16:00–17:00, 17:30–19:30 (working and exam days). S6: 11:30–12:30 + 12:50–13:50, no 16:00–17:00, and 17:30–19:00. Brief/S5: 07:40–10:30 flexible, then **fixed 8-min intervals** 11:30–14:00 and 17:30–20:00, plus weekend service 08:00–00:00 | Use S4. S4 has **no weekend Line 3**. |
+| C5 | Teaching D vs Zhang Ling Bin Building | S4a/S5/S6 say "Teaching D"; S4 says "Zhang Ling Bin Building" in the same sequence positions | **Probable alias, strong evidence** (TRANSPORT_DATA_VERIFICATION.md §5). Needs owner confirmation. |
+| C6 | Line 1 frequency and late service | Brief/S4a: weekends every 10 min; late service every 30 min from 22:30. S4: every 5 min every day; late every 15 min from 22:15 | Use S4. |
+| C7 | Line 2 frequency | Brief/S4a: every 10 min 07:05–23:55. S4: every 5 min 07:03–23:58. S6: a different holiday pattern | Use S4. |
+| C8 | School of Music on Line 1 | S4a: late-night one-way only. S4: all day, both directions | Use S4. |
+| C9 | Minerva vs Seventh College | OSM has **two** separate footprints (厚含书院 Minerva and 第七书院 Seventh College); the official map shows only Minerva; S6 mentions walking "through the Seventh College" | Unresolved. It affects building labels, not routes. |
+| C10 | "Eighth College" naming | Official map: 第八书院 "Eighth College"; OSM: "第八学院 / The Eighth College" | Use the official map name. The OSM tag looks like a typo. |
+| C11 | Middle campus membership | OSM relation 10129044 leaves out the Middle Campus outline; the official map and timetable treat the School of Music as part of the campus | Include the Middle Campus (way 1551687669) in scope. |
+
+---
+
+## 4. Information that remains uncertain
+
+**Timetable interpretation.** None of these points is stated outright in S4; each needs confirming.
+- U1. Do "Departure Time" values mean departures **from the Departure Stop (Staff Residence)**? Assumed yes.
+- U2. Does "Return Only" mean the stop is served **only on the leg back toward Staff Residence**? Assumed yes (Line 2: Student Centre/Shaw College; Line 1-Support: College).
+- U3. Does "Returning Stop" mean the **turnaround terminus**, where the bus reverses with no separate published return timetable? Assumed yes.
+- U4. Does "24:00" mean 00:00 on the next calendar day, still belonging to the previous service day? Assumed yes.
+- U5. Does "Working & Exam Days" mean **exam days that fall on weekends use the working-day timetable**? Assumed yes (for example Sun 20, Sat 26 and Sun 27 Dec 2026).
+- U6. Which timetable runs on **university-only holidays** that are not statutory holidays (for example 25 Jan – 4 Feb 2027 of the university CNY break) and in the Independent Exploration Period? **Unknown.** The app will show "timetable for this day not verified".
+- U7. Is **Line 1-Support** still running after its trial began on 7 Sep 2026? Unknown.
+- U8. Is "Staff Residence/College" on Line 3 **one boarding point or two**? Unknown.
+- U9. Fleet sizes, journey times between stops and dwell times are **not published anywhere**. The simulation will use clearly labelled, configurable estimates.
+
+**Stops and geography**
+- G1. **No stop has an official coordinate.** OSM has no shuttle stops.
+- G2. **College stop location is ambiguous.** S1 has a scene named "Roundabout at College Station", which suggests a roundabout. S6 says the College Stop links to Minerva College via a lift at B3, which suggests a lower-level station near Minerva. These may describe the same place or different places.
+- G3. **Staff Residence stop:** S6 says it is near the Seventh College. The exact point is unknown.
+- G4. **School of Music stop:** probably on University Drive beside the Eighth College/School of Music north gate, where the official map paints "BUS". Unconfirmed.
+- G5. **Teaching Complex** and **Conference Complex** stops: two separate stops a short distance apart near the East Gate. Their order along the road and their exact positions are unknown.
+- G6. **University Drive corridor:** we don't know whether it is university-owned or a public road shared with neighbouring institutions. Where it crosses Yanlong Boulevard (盐龙大道, trunk road), the official map shows the campus road passing under elevated highways. The exact grade separation is not in OSM.
+- G7. **Elevation:** OSM has no heights or terrain. The Upper Campus sits on a hillside well above the Lower Campus (S2 shows this clearly), but the actual height difference is unknown. A DEM is needed (see §6).
+- G8. **"Fairy Lake Campus / 神仙湖校园"** appears on the official map as a dotted area and is not in OSM. It may be planned or a separate site. **Excluded** unless the owner says otherwise. The VR scene "The Fairy Lake, Middle Campus" places a Fairy Lake near the Middle Campus. The nearest named OSM water body is 神仙岭水库 (Shenxianling Reservoir), and it has not been confirmed that this is the same lake.
+- G9. **Building heights:** OSM gives `building:levels` for only some buildings and `height` for one. The rest will be estimated from S2 and S1 and marked approximate.
+- G10. **Missing, merged or unnamed footprints in OSM:** no named Teaching A, Conference Complex I/II or Duan Family College; Tx A–D are one "Teaching Complex" footprint; the School of Music buildings and the Philip Yu Hong Wong Anita Fung Yee Leung Library are not named (their footprints may be among the 14 unnamed buildings).
+
+---
+
+## 5. Recommended data source for each route
+
+| Route record | Recommended source | Status | Simulate by default? |
+|---|---|---|---|
+| Line 1 (main) | S4 (eff. 2026-09-01) | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
+| Line 1 late-night one-way | S4 | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
+| Line 1-Support (trial) | S4 | VERIFIED_IN_PRIMARY_TIMETABLE + TRIAL; current status REQUIRES_MANUAL_CONFIRMATION | Yes, labelled "trial, flexible departures" |
+| Line 2 | S4 | VERIFIED_IN_PRIMARY_TIMETABLE | Yes |
+| Line 3 Meet-Class Service | S4 | VERIFIED_IN_PRIMARY_TIMETABLE (route and periods); departures flexible | Yes, as an *illustrative* flexible service with no exact ETAs |
+| Line 3 Express (brief/S5 version) | brief only (S5 unreachable) | SOURCE_UNREACHABLE + CONFLICTING_INFORMATION | No; shown in a "verification" panel |
+| Line 4 College South | S4a (2025) | **SUPERSEDED** | No; shown in a "verification" panel |
+| Line 1A Peak Service | brief only (S5 unreachable) | SOURCE_UNREACHABLE + REQUIRES_MANUAL_CONFIRMATION | No (the brief also says to show it only once verified) |
+
+The brief's four status values (VERIFIED_IN_PRIMARY_TIMETABLE, VERIFIED_IN_SECONDARY_OFFICIAL_SOURCE, CONFLICTING_INFORMATION, REQUIRES_MANUAL_CONFIRMATION) are kept. This audit adds two that the evidence called for: **SUPERSEDED** (published in an earlier official timetable, absent from the current one) and **SOURCE_UNREACHABLE** (the cited source could not be retrieved). A route can carry more than one flag.
+
+---
+
+## 6. Geographical information still requiring verification
+
+1. **Every stop position** (G1–G5). Plan: place each stop provisionally at the nearest point on the drivable road to its anchor building (TRANSPORT_DATA_VERIFICATION.md §4), flag it `coordinateConfidence: "PROVISIONAL_DERIVED"` and show it as approximate in the UI. Replace with on-site GPS readings when available.
+2. **Coordinate datum warning.** OSM uses WGS-84. Coordinates copied from Chinese map apps (Amap/高德, Tencent, WeChat) are in **GCJ-02**, and Baidu uses **BD-09**. Both are offset by hundreds of metres and must be converted before use. A phone's own GPS reading (for example from a GPS-logger app) is WGS-84 and can be used directly.
+3. **Terrain.** Proposal for Milestone 2: use an open global DEM (Copernicus GLO-30) clipped to the campus. Its licence and attribution need checking first. If that isn't possible, use stylised terraces at three levels, marked approximate.
+4. **University Drive corridor** (G6): rendered as a road ribbon only, with no off-campus buildings.
+5. **Building heights and shapes** (G9, G10): stylised approximations from S1 and S2, flagged per building as `geometrySource: "OSM_FOOTPRINT" | "APPROXIMATED_FROM_MAP"`.
+6. **Pedestrian network:** OSM footways cover the Lower Campus spine reasonably well. The Upper Campus, hillside stairs, lifts (for example the Minerva B3 lift) and covered corridors are incomplete. Walking routes over those parts will be labelled approximate.
+
+---
+
+## 7. Decisions (owner review, 2026-12-04)
+
+| # | Question | Outcome |
+|---|---|---|
+| D1 | Route set | **The current official set is simulated:** Line 1, Line 1 late one-way, Line 1-Support, Line 2, Line 3 Meet-Class. Line 4, Line 3 Express and Line 1A are kept as non-simulated records in a verification panel. The owner didn't pick an option explicitly, so the audit's recommendation was applied. It is easy to change: the Line 4 data is retained. |
+| D2 | Teaching D vs Zhang Ling Bin Building | **Confirmed by the owner from local knowledge:** "Teaching building D and Zhanglinbun building are the same building but just a different part of the building. The one considered teaching D is nearest to teaching C." |
+| D3 | Scope | **Accepted:** Upper, Middle and Lower campus are in scope. Buses leave the campus briefly on University Drive (大学道), which the owner confirmed; it is rendered as a road ribbon only. "Fairy Lake Campus" is excluded. |
+| D4 | Stop positions | The owner will mark stops with **red dots on a 2D map**. Because the official illustrated map is not to scale, a to-scale OSM map was generated for this: `survey/stop-marking-map.png` (0.5 m/pixel, north up, contains no red). `tools/read_stop_marks.py` converts the dots to WGS-84. Dots placed from memory on this map should be accurate to roughly 10–20 m, versus tens of metres on the illustrated map. Stops get `coordinateConfidence: "OWNER_MARKED_ON_MAP"`. |
+| D5 | Line 1-Support colour | Light blue, dashed (a variant of Line 1 blue). |
+
+Route colours: Line 1 blue · Line 1-Support light blue, dashed · Line 2 orange · Line 3 green · Line 4 purple (record only) · Line 1A yellow, dashed (record only).
+
+---
+
+## 8. Reproducibility
+
+- Overpass queries: `data-raw/osm/query_campus_features.overpassql`, `data-raw/osm/query_roads_surroundings.overpassql`.
+- Raw OSM extracts (ODbL, © OpenStreetMap contributors): `data-raw/osm/*.json`.
+- Local copies of official material (git-ignored): `research/snapshots/`; see research/README.md.

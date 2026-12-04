@@ -1,0 +1,25 @@
+[out:json][timeout:180];
+rel(10129044)->.r;
+way(id:533650675,544063816,1551687669)->.w;
+.r map_to_area->.a1;
+.w map_to_area->.a2;
+(.a1;.a2;)->.campus;
+(
+  .r; .w;
+  way(area.campus)["building"];
+  rel(area.campus)["building"];
+  way(area.campus)["highway"];
+  node(area.campus)["highway"];
+  node(area.campus)["public_transport"];
+  node(area.campus)["amenity"];
+  way(area.campus)["amenity"];
+  way(area.campus)["natural"];
+  rel(area.campus)["natural"];
+  way(area.campus)["leisure"];
+  way(area.campus)["landuse"];
+  way(area.campus)["waterway"];
+  way(area.campus)["man_made"];
+  node(area.campus)["entrance"];
+  node(area.campus)["barrier"="gate"];
+);
+out geom;

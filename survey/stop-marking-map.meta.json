@@ -1,0 +1,41 @@
+{
+  "image": "stop-marking-map.png",
+  "width": 3903,
+  "height": 2828,
+  "projection": "equirectangular, x scaled by cos(lat0)",
+  "min_lat": 22.6845,
+  "max_lat": 22.6972,
+  "min_lon": 114.194,
+  "max_lon": 114.213,
+  "lat0": 22.690849999999998,
+  "metres_per_degree": 111320.0,
+  "metres_per_pixel": 0.5,
+  "datum": "WGS-84 (OpenStreetMap)",
+  "registration_crosses": [
+    {
+      "x": 70,
+      "y": 70,
+      "lat": 22.6968856,
+      "lon": 114.1943408
+    },
+    {
+      "x": 3833,
+      "y": 70,
+      "lat": 22.6968856,
+      "lon": 114.2126605
+    },
+    {
+      "x": 70,
+      "y": 2758,
+      "lat": 22.6848123,
+      "lon": 114.1943408
+    },
+    {
+      "x": 3833,
+      "y": 2758,
+      "lat": 22.6848123,
+      "lon": 114.2126605
+    }
+  ],
+  "pixel_to_geo": "lat = max_lat - y*metres_per_pixel/metres_per_degree ; lon = min_lon + x*metres_per_pixel/(cos(lat0)*metres_per_degree)"
+}

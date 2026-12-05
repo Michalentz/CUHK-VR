@@ -2,7 +2,10 @@ import { buildingById } from '../../data/campus';
 import { LINES } from '../../data/transport/routes';
 import { SOURCES } from '../../data/transport/sourceMetadata';
 import { STOPS } from '../../data/transport/stops';
+import { useCampusNow } from '../../hooks/useCampusNow';
 import { useT } from '../../i18n/strings';
+import { hasPublishedTimes, nextArrivals } from '../../services/busSimulation';
+import { campusClock, formatHM } from '../../services/campusTime';
 import { callsAtStop } from '../../services/lineInfo';
 import { stopMarkerByKey } from '../../services/stopMarkers';
 import { useAppStore } from '../../state/useAppStore';
@@ -17,6 +20,7 @@ export function StopCard() {
   const key = useAppStore((s) => s.selectedStopKey);
   const panelOpen = useAppStore((s) => s.panelOpen);
   const selectStop = useAppStore((s) => s.selectStop);
+  const now = useCampusNow(5000);
   const m = key ? stopMarkerByKey.get(key) : undefined;
   if (!m) return null;
 
@@ -26,6 +30,15 @@ export function StopCard() {
   const primary = lang === 'zh' ? m.nameZh : m.nameEn;
   const secondary = lang === 'zh' ? m.nameEn : m.nameZh;
   const name = (id: keyof typeof STOPS) => (lang === 'zh' ? STOPS[id].nameZh : STOPS[id].nameEn);
+  const hm = (epoch: number) => formatHM(Math.floor(campusClock(epoch).minutes));
+  /** next buses: printed times at the departure stop, simulation estimates elsewhere, none for lines without times */
+  const nextText = (c: (typeof calls)[number]) => {
+    if (!hasPublishedTimes(c.lineId)) return t.noPublishedTimes;
+    const arr = nextArrivals(c.lineId, c.platform.id, now, 2);
+    if (!arr.length) return t.noMoreToday;
+    const printed = arr[0].kind === 'timetable';
+    return `${t.nextBuses} ${arr.map((a) => (printed ? '' : '~') + hm(a.epochMs)).join(' · ')} (${printed ? t.timetableTime : t.estimated})`;
+  };
 
   return (
     <section
@@ -64,11 +77,14 @@ export function StopCard() {
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-ink">{c.terminates ? t.lastStop : t.towards(name(c.towards))}</span>
                 <span className="block truncate text-xs text-ink-soft">{lang === 'zh' ? line.nameZh : line.nameEn}</span>
+                <span className="block text-xs tabular-nums text-ink">{nextText(c)}</span>
               </span>
             </li>
           );
         })}
       </ul>
+
+      <p className="mt-2 text-[11px] leading-snug text-ink-soft">{t.simulationNotice}</p>
 
       {(stop.noteEn || stop.noteZh) && (
         <p className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-[13px] text-sky-950 ring-1 ring-sky-100">{lang === 'zh' ? stop.noteZh : stop.noteEn}</p>

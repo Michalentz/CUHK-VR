@@ -143,7 +143,7 @@ Nothing could be retrieved. The only record of its contents is the project brief
 - U6. Which timetable runs on **university-only holidays** that are not statutory holidays (for example 25 Jan – 4 Feb 2027 of the university CNY break) and in the Independent Exploration Period? **Unknown.** The app will show "timetable for this day not verified".
 - U7. Is **Line 1-Support** still running after its trial began on 7 Sep 2026? **Answered (D14): yes, the owner confirms it still runs.**
 - U8. Is "Staff Residence/College" on Line 3 **one boarding point or two**? **Answered (D15): two; Line 3 stops at both.**
-- U9. Fleet sizes, journey times between stops and dwell times are **not published anywhere**. The simulation will use clearly labelled, configurable estimates, scaled to the owner's end-to-end trip time (D17).
+- U9. Fleet sizes, journey times between stops and dwell times are **not published anywhere**. The simulation uses clearly labelled, configurable estimates, scaled to the owner's end-to-end trip time (D17). Milestone 4's values are in D20 and §7.2, and the method in TRANSPORT_DATA_VERIFICATION §8.
 
 **Stops and geography**
 - G1. **No stop has an official coordinate.** OSM has no shuttle stops.
@@ -219,6 +219,8 @@ The owner drew the bus routes on the official campus map ([prompts/03](prompts/0
 | D17 | Trip time *(Prompt 04)* | Owner: Line 1 takes **about 10 minutes** from Staff Residence to Conference Complex, including stops. Stored in `src/data/transport/calibration.ts`; Milestone 4 scales the simulated speed to it and labels times as estimates. |
 | D18 | School of Music stops *(Prompt 05)* | Owner's correction: the stops come **before** the entrance that the School of Music and the Eighth College share, **in both directions of travel**. That entrance is the "North Gate of MUS & The Eighth College" (Campus VR scene name), OSM node/14114486461 (tagged 北门; not the Upper Campus "North Gate" on the official map). Each platform is placed 25 m before the point where the gate road meets University Drive (node/14114498107). The 25 m is the AI's assumption. Going down, the stop is on the Middle Campus side before the gate road; going up, it is east of it. This replaces the D16 position for this stop only. |
 | D19 | Shaw College – Le Tian road *(Prompt 06)* | Owner: the road from Shaw College to Le Tian Building does not exist, so at the Line 2 junction by Shaw College Block D the only way on is the right turn towards Shaw College. The message says "does exist"; the AI read it as "doesn't exist", the only reading that fits "so theres only the turn right option". Removed: the about 52 m link of way/732726574 from node/5258880330 to node/4695593866. Kept: the rest of the way, past Le Tian Building. Bus routes are unchanged (conflict C14). |
+| D20 | Simulation defaults *(Prompt 07)* | Before Milestone 4 the AI asked five questions that no source answers, each with a default. The owner answered only the question about the buses' appearance, with photos (D21). The other four use their defaults: Line 3 every **10 min**, Line 1-Support every **9 min** (middle of the timetable's "about every 8–10 minutes"), the **same speed** in both directions, and a **20 s** stop at each call. All four are settings in `CONFIG.simulation`, and the app labels the results as estimates or illustrative. |
+| D21 | Bus and shelter appearance *(Prompt 07)* | From the owner's five photos: a white electric bus with a purple skirt, rear and roof line, and dark glass; a stop shelter with a flat white roof on white columns over red brick paving, wooden benches, steel bollards with yellow bands, and a purple and yellow information pillar. The 3D models are simplified from these. The **university crest, all lettering and the painted campus scene on the bus side are left out**, because this is an independent prototype. The photos show bystanders and a number plate, so they are kept in the git-ignored `research/snapshots/` folder and not committed. |
 
 ### 7.1 Identifications made by the AI during Milestone 2
 
@@ -231,6 +233,18 @@ These affect building labels only, not routes. The app flags each one: the build
 | M2-3 | way/1551647496 (unnamed) | School of Music / 音乐学院 | The two-lobed footprint matches the two domed buildings of the School of Music complex on the official map, beside the Eighth College. | Naming kept by the owner (D10). |
 
 Building heights come from OSM `height` or `building:levels` tags where present. Otherwise they are estimates from the official map's drawing (storey counts) or a per-category default, and the app labels them "approx." (约). Nothing outside the campus outlines and University Drive is modelled: the ground fades out about 150 m beyond the campus.
+
+### 7.2 Simulation choices made by the AI during Milestone 4
+
+The owner was not asked about these. Each is a setting in `CONFIG.simulation` or a rule in `src/services/busSimulation.ts`, and TRANSPORT_DATA_VERIFICATION §8 explains each one.
+
+| # | Choice | Why |
+|---|---|---|
+| M4-1 | Speeding up and slowing down at 0.8 m/s² | A gentle value for a bus with standing passengers. It changes trip times by seconds, and the 10-minute calibration (D17) absorbs it. |
+| M4-2 | Buses appear at their first stop 3 min before their first trip, and wait there 2–15 min between trips | Without this, buses would appear and vanish in the middle of the stop. |
+| M4-3 | An illustrative departure that falls in the same minute as another line's departure from the same stop moves 1 min later | Line 1, Line 2 and the illustrative lines all start at Staff Residence. Without the shift, buses would leave the same platform at the same moment and be drawn on top of each other. |
+| M4-4 | Buses waiting at one platform queue 13 m apart; at most two wait on the road at once | Without a cap, a long queue at Staff Residence would back up into the next platform. |
+| M4-5 | Fewest buses per line that can run the timetable with a 2-min break per trip | Gives believable bus counts without inventing fleet sizes. The app calls them simulated buses with simulation IDs, never fleet numbers. |
 
 ---
 

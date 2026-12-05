@@ -247,10 +247,57 @@ Questions to settle:
 
 ---
 
-## 8. Simulation parameters that must stay configurable (no published values)
+## 8. Bus simulation (Milestone 4)
 
-- Segment travel times between consecutive stops: route length from road geometry ÷ an average speed chosen so that Line 1 takes **about 10 minutes** from Staff Residence to Conference Complex, including stops (owner, D17; `src/data/transport/calibration.ts`). Labelled *estimate*
-- Dwell time per stop (initial estimate: 30 s; 60 s at termini)
-- Turnaround time at Returning Stops
-- Number of simulated vehicles on flexible services (L1-Support, L3). Only *illustrative* buses, never presented as a fleet size
-- Departure reference point (assumed: the Departure Stop; see SOURCE_AUDIT.md U1)
+No source publishes fleet sizes, journey times between stops or dwell times (SOURCE_AUDIT U9). The buses in the app are therefore **simulated**, and the app says so in these words wherever buses or times appear:
+
+> Bus positions are simulated using published schedules and estimated journey durations. They are not live GPS locations.
+
+Everything below is in `src/services/busSimulation.ts`, and every number is a setting in `CONFIG.simulation` (`src/config.ts`).
+
+### 8.1 Method
+
+- **Deterministic, from the clock.** A bus's position is a function of the campus time (Asia/Shanghai) and nothing else: no random numbers and no stored state. Two devices showing the same moment show the same buses in the same places, and buses keep running whatever the user is doing in the app.
+- **One trip template per line.** It lists the line's calls in order, each at its platform from Milestone 3. For each call it records the time after departure at which the bus arrives and leaves. A bus drives at a steady speed between stops, with a gentle speed-up and slow-down (0.8 m/s²) at each one, and keeps to the right-hand lane, 1.6 m from the road's centreline.
+- **Departures.** The service-day rules of §6 come first: holidays, make-up working days and the late service after midnight. Then:
+  - **Line 1, Line 1 late one-way, Line 2:** the printed departure times (S4), from Staff Residence (U1).
+  - **Line 1-Support and Line 3:** the timetable gives no departure times. Departures are illustrative, at a fixed interval within the printed service periods (§8.2). The app marks each of these buses "Illustrative trip".
+  - **No shared departure minute.** Two lines never leave the same platform in the same minute. An illustrative departure that would clash with another line moves 1 minute later, as many times as needed. Example: Line 1-Support's first departures are 07:41, 07:49, 07:59 and 08:07.
+- **Vehicles.** Each line needs the fewest buses that can run its timetable with at least a 2-minute break at the end of each trip. Departures go to the buses in turn. The numbers are shown below.
+
+  | Line | Trip (min) | Simulated buses | IDs |
+  |---|---|---|---|
+  | Line 1 | 21.8, round trip | 5 | L1-SIM-01 to 05 |
+  | Line 1 late one-way | 10.4, one-way (the way back is not shown, but is counted in the bus's time) | 2 | L1-SIM-06, 07 |
+  | Line 1-Support | 21.3, round trip | 3 | L1S-SIM-01 to 03 |
+  | Line 2 | 17.2, round trip | 4 | L2-SIM-01 to 04 |
+  | Line 3 | 19.8, round trip | 3 | L3-SIM-01 to 03 |
+
+  **Simulation IDs are not fleet numbers.** The app shows each ID with "not the real bus number". The simulated bus counts aren't the real fleet sizes either.
+- **Waiting at the first stop.** A bus that is about to start its first trip appears at its first stop 3 minutes before departure. A one-way bus does the same before every trip. On later trips of a round-trip line, the bus waits there between trips, for up to 15 minutes.
+- **Queues at a stop.** Buses waiting at the same platform line up 13 m apart. At most two wait on the road at once; any others are kept off the map until their turn. It matters mostly at Staff Residence, where departures are close together.
+- **Next-bus times on a stop card** are shown only for lines with printed times. At Staff Residence they are the printed times, labelled "timetable". At other stops they are the printed departure plus the template's travel time, labelled "estimated". Line 1-Support and Line 3 show "No published times".
+- **Demo time.** Adding `?at=YYYY-MM-DDTHH:MM` to the page address (campus time) starts the app clock at that moment; it then runs on normally. Every place that shows the time says "Demo time: the clock was set by the page link, not the device clock". This is for demonstrations and tests only.
+
+### 8.2 Values and where they come from
+
+| Value | Setting | Source |
+|---|---|---|
+| Cruise speed **28.5 km/h** (7.92 m/s) | calculated, not set | Chosen so that Line 1 takes exactly the owner's **10 minutes** from Staff Residence to Conference Complex, stops included (D17, `src/data/transport/calibration.ts`). A test checks it. The same trip in the up direction takes about 10.9 minutes in the simulation. |
+| Same speed in both directions | n/a | Default (D20) |
+| Stop **20 s** at each call | `dwellS` | Default (D20) |
+| Speeding up and slowing down **0.8 m/s²** | `accelMps2` | AI's assumption; a gentle bus value |
+| Line 1-Support every **9 min** | `illustrativeHeadwayMin.L1S` | Middle of the timetable's "about every 8–10 minutes" (D20) |
+| Line 3 every **10 min** | `illustrativeHeadwayMin.L3` | Default; the timetable only says it departs when full (D20) |
+| Appear **3 min** before the first trip | `preDepartureMin` | AI's assumption |
+| Break of **2–15 min** between trips | `minLayoverMin`, `maxLayoverMin` | AI's assumption |
+
+**Speed sign.** One of the owner's photos (Prompt 07) shows a **20 km/h** speed-limit sign on the campus road beside a stop. The simulated cruise speed is higher than that, but its average is not. Line 1's down trip is about 3.3 km, so the owner's 10 minutes means an average of about 20 km/h **including** stops. The faster cruise makes up for the time spent stopping, slowing down and speeding up. If the owner's 10 minutes turns out to be an underestimate, the simulated buses are too fast.
+
+### 8.3 What the simulation does not claim
+
+- Where any real bus is, how many buses there really are, or which bus is which.
+- That Line 1-Support and Line 3 run at the intervals shown.
+- Exact times at stops other than Staff Residence. These are estimates from the 10-minute calibration.
+- Traffic, breakdowns, full buses, or days when the timetable changes at short notice.
+

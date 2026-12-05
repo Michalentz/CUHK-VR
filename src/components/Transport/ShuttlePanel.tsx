@@ -5,6 +5,8 @@ import { SOURCES } from '../../data/transport/sourceMetadata';
 import { STOP_RECORDS, STOPS } from '../../data/transport/stops';
 import { useCampusNow } from '../../hooks/useCampusNow';
 import { useT } from '../../i18n/strings';
+import { isDemoTime } from '../../services/appClock';
+import { busesAt } from '../../services/busSimulation';
 import { campusClock, formatHM } from '../../services/campusTime';
 import { lineViewPoints } from '../../services/cameraViews';
 import { LINE_DIRECTIONS } from '../../services/lineInfo';
@@ -23,6 +25,8 @@ const stopName = (id: StopId | string, lang: Language) => {
   return r ? (lang === 'zh' ? r.nameZh ?? r.nameEn : r.nameEn) : id;
 };
 
+const LINES_SHOWN_AS: Partial<Record<LineId, LineId>> = { 'L1-late': 'L1' };
+
 function dateLabel(date: string, lang: Language) {
   return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(`${date}T00:00:00Z`));
@@ -36,7 +40,7 @@ export function showLine(id: LineId) {
   if (window.innerWidth < 768) s.setPanelOpen(false);
 }
 
-function LineRow({ line, now, open, onToggle }: { line: LineDef; now: number; open: boolean; onToggle: () => void }) {
+function LineRow({ line, now, buses, open, onToggle }: { line: LineDef; now: number; buses: number; open: boolean; onToggle: () => void }) {
   const t = useT();
   const lang = useAppStore((s) => s.language);
   const highlighted = useAppStore((s) => s.highlightedLine);
@@ -51,6 +55,7 @@ function LineRow({ line, now, open, onToggle }: { line: LineDef; now: number; op
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold leading-snug text-ink">{name}</span>
           <span className="mt-0.5 block text-xs text-ink-soft">{sum.now}</span>
+          {buses > 0 && <span className="mt-0.5 block text-xs font-medium text-ink">{t.busesOnRoad(buses)}</span>}
         </span>
         <span className={`mt-0.5 flex-none rounded-full px-2 py-0.5 text-[11px] font-semibold ${sum.running ? 'tone-ok' : 'bg-black/5 text-ink-soft'}`}>
           {sum.running ? t.running : t.notRunning}
@@ -118,10 +123,20 @@ export function ShuttlePanel() {
   const clock = campusClock(now);
   const day = useMemo(() => resolveServiceDay(clock.date), [clock.date]);
   const [open, setOpen] = useState<LineId | null>(null);
+  // Line 1's late service is listed under Line 1
+  const onRoad = busesAt(now).reduce<Record<string, number>>((acc, b) => {
+    const id = LINES_SHOWN_AS[b.lineId] ?? b.lineId;
+    acc[id] = (acc[id] ?? 0) + 1;
+    return acc;
+  }, {});
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-      <p className="rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-snug text-amber-950 ring-1 ring-amber-100">{t.timetableNotice}</p>
+      <div className="space-y-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-snug text-amber-950 ring-1 ring-amber-100">
+        <p>{t.timetableNotice}</p>
+        <p>{t.simulationNotice}</p>
+        {isDemoTime && <p className="font-semibold">{t.demoTime}</p>}
+      </div>
 
       <section className="mt-3 rounded-2xl bg-white/70 px-3 py-2.5 ring-1 ring-black/5">
         <div className="flex items-baseline justify-between gap-2">
@@ -148,7 +163,7 @@ export function ShuttlePanel() {
       </div>
       <ul className="mt-1 space-y-1">
         {MAP_LINES.map((l) => (
-          <LineRow key={l.id} line={l} now={now} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} />
+          <LineRow key={l.id} line={l} now={now} buses={onRoad[l.id] ?? 0} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} />
         ))}
       </ul>
 

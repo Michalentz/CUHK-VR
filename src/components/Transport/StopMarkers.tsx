@@ -1,12 +1,13 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { terrain } from '../../data/campus';
 import { samplers } from '../../services/pathGeometry';
 import { stopViewPoints } from '../../services/cameraViews';
 import { STOP_MARKERS, type StopMarker } from '../../services/stopMarkers';
 import { useAppStore } from '../../state/useAppStore';
+import { shelterGeometry } from './models';
 
 const NAME_DISTANCE = 700;
 
@@ -17,50 +18,31 @@ export function focusStop(m: StopMarker) {
   if (window.innerWidth < 768) s.setPanelOpen(false);
 }
 
-/** A small cartoon bus shelter at each platform, facing the road. */
+/** A shelter at each platform (modelled on the campus shelters), facing the road; one draw call. */
 function Shelters() {
-  const shelters = useMemo(
-    () =>
-      STOP_MARKERS.flatMap((m) =>
-        m.platforms.map((p) => {
-          const t = samplers[p.pathId].at(p.s);
-          const [x, z] = p.position;
-          // local +x along the direction of travel, local +z away from the road
-          return { key: p.id, position: [x, terrain.heightAt(x, z), z] as [number, number, number], rotation: Math.atan2(-t.tz, t.tx) };
-        }),
-      ),
-    [],
-  );
-  return (
-    <group name="bus-shelters">
-      {shelters.map((s) => (
-        <group key={s.key} position={s.position} rotation-y={s.rotation}>
-          <mesh position={[0, 2.55, 0.35]} castShadow>
-            <boxGeometry args={[3.6, 0.18, 1.7]} />
-            <meshStandardMaterial color="#3d4a63" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 1.3, 1.1]}>
-            <boxGeometry args={[3.4, 2.3, 0.08]} />
-            <meshStandardMaterial color="#d9ecff" transparent opacity={0.75} roughness={0.2} />
-          </mesh>
-          {[-1.6, 1.6].map((px) => (
-            <mesh key={px} position={[px, 1.25, 1.05]}>
-              <boxGeometry args={[0.12, 2.5, 0.12]} />
-              <meshStandardMaterial color="#5d6578" />
-            </mesh>
-          ))}
-          <mesh position={[-2.3, 1.6, -0.1]}>
-            <cylinderGeometry args={[0.06, 0.06, 3.2, 6]} />
-            <meshStandardMaterial color="#5d6578" />
-          </mesh>
-          <mesh position={[-2.3, 3.1, -0.1]} rotation-x={Math.PI / 2}>
-            <cylinderGeometry args={[0.45, 0.45, 0.08, 20]} />
-            <meshStandardMaterial color="#ffffff" emissive="#1f2535" emissiveIntensity={0.1} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => shelterGeometry(), []);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), []);
+  const platforms = useMemo(() => STOP_MARKERS.flatMap((m) => m.platforms), []);
+
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const o = new THREE.Object3D();
+    platforms.forEach((p, i) => {
+      const t = samplers[p.pathId].at(p.s);
+      const [x, z] = p.position;
+      // local +x along the direction of travel, local +z away from the road
+      o.position.set(x, terrain.heightAt(x, z), z);
+      o.rotation.set(0, Math.atan2(-t.tz, t.tx), 0);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [platforms]);
+
+  return <instancedMesh ref={ref} args={[geometry, material, platforms.length]} castShadow receiveShadow name="bus-shelters" />;
 }
 
 const tmp = new THREE.Vector3();
@@ -92,7 +74,7 @@ export function StopMarkers() {
       {markers.map(({ m, position }, i) => {
         const name = lang === 'zh' ? m.nameZh : m.nameEn;
         return (
-          <Html key={m.key} position={position} center zIndexRange={[29, 21]}>
+          <Html key={m.key} position={position} center zIndexRange={[28, 25]}>
             <button
               type="button"
               // keep the tap from reaching the 3D scene below, which would treat it as a tap on

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { appNow } from '../services/appClock';
 
-/** The current time (epoch ms), refreshed every `periodMs`. Timetable rules read it as campus time. */
+/** The current time (epoch ms, app clock), refreshed every `periodMs`. Timetable rules read it as campus time. */
 export function useCampusNow(periodMs = 15_000): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => appNow());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), periodMs);
+    const id = window.setInterval(() => setNow(appNow()), periodMs);
     return () => window.clearInterval(id);
   }, [periodMs]);
   return now;

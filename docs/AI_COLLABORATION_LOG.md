@@ -175,3 +175,33 @@ Verbatim, with the owner's screenshot from the app demo: [prompts/06-shaw-le-tia
 - **The fix is the smallest that matches the report.** OpenStreetMap has the road as a service road (way/732726574). The AI cut only its first link, the 52 m from the junction to the road loop by Le Tian Building. The rest of the way joins two other roads, so it was kept.
 - **One corrections file for every build tool.** The OSM downloads stay untouched. The cut is listed in `data-raw/osm/owner_corrections.json`, and both the 3D map build and the bus route build apply it, so the two can't drift apart. If a future OSM download no longer fits a correction, the build stops instead of guessing.
 - **Checked:** the geography changed in that one road only, and the bus route output is byte-for-byte the same. A test keeps the link out. Decision D19 and conflict C14 are in [SOURCE_AUDIT.md](SOURCE_AUDIT.md). Tests: 82.
+
+### Prompt 07: what the AI needs, and photos of the bus and shelter
+Verbatim, with the AI's five questions and a description of the photos: [prompts/07-bus-and-shelter-photos.md](prompts/07-bus-and-shelter-photos.md).
+
+- **The AI asked only what no source answers:** Line 3's and Line 1-Support's intervals, the speed coming back up, the time at each stop, and what the buses look like. Each question came with a default.
+- **The owner answered with photos** of the real bus and stop shelter, and didn't answer the other four questions. The AI used its stated defaults and recorded them as decision D20, without asking again.
+- **Kept out of the repository:** the photos show bystanders and a number plate, so they stay in the git-ignored research folder. The models leave out the crest, the lettering and the painted campus scene (D21).
+
+### Milestone 4: buses and stop markers (done by the AI)
+
+- **A deterministic simulation.** Each bus's position is calculated from the campus clock alone, so buses keep moving whatever the user does, and every device shows the same buses at the same moment. Line 1, Line 1 late and Line 2 run to the printed departure times. Line 1-Support and Line 3 have no printed times, so their trips are illustrative and the app marks them so.
+- **Calibrated to the owner's 10 minutes.** The cruise speed is solved so that Line 1 takes exactly 10 minutes from Staff Residence to Conference Complex, stops included: 28.5 km/h. A test holds it there. One of the owner's photos shows a 20 km/h sign; the average speed over that trip is about 20 km/h, so the AI recorded the comparison rather than changing the calibration.
+- **Simulation IDs, never fleet numbers.** Each line gets the fewest buses that can run its timetable, named like L1-SIM-03. The bus card says "not the real bus number", and the required simulation notice appears on the bus card, the stop card, the Shuttles panel and the footer.
+- **What the user sees:** 3D buses and shelters modelled on the owner's photos; a floating line badge over each bus; a bus card with its direction, next stop, coming-up stops with estimated times and "Sources disagree" chips; next-bus times on stop cards; a count of buses on the road for each line; and a Follow mode in which the camera rides along with a bus.
+- **A demo clock for testing.** `?at=2026-12-07T08:13` starts the clock at that campus time, so screenshots and demos can show rush hour at any hour. The app says "Demo time" wherever the clock is shown, so a set clock can't pass for the real one.
+
+Problems found and fixed during checking:
+- **Buses drawn on top of each other.** At Staff Residence, Line 3's illustrative departures fell in the same minutes as Line 1's. Illustrative departures now move a minute later when they would clash, and buses waiting at one platform queue 13 m apart, at most two on the road at once (§7.2, M4-3 and M4-4). A test checks every 15 seconds of a working day.
+- **Screenshots took 35 seconds each** when the browser's clock was faked. The demo clock replaced that, which also made it a feature for presentations.
+- **The scene slid away.** Scrolling an off-screen bus badge into view scrolled the 3D view's container sideways, leaving only sky. The container's scroll is now pinned, and off-screen badges are hidden, which also keeps them out of the keyboard Tab order.
+- **Following a bus on a phone** put the bus behind the bus card. Follow mode now keeps the bus in the middle of the space the cards leave free.
+- **Bus badges covered stop badges**, so the busiest stop couldn't be tapped from the overview. Stop badges now always sit above bus badges, except the badge of the selected bus.
+- **The footer notice showed through the cards**, so it now hides while a card is open.
+- **One stop listed twice.** At its turn-round, Line 2 calls at both platforms of the University Library, which the bus card showed as two rows. It now lists the stop once.
+
+Checked on laptop, iPad and phone sizes with the smoke script (`tools/screenshot.mjs`, which now also opens and follows a bus): no console errors. Tests: 102.
+
+Still open:
+- Questions 1–4 of Prompt 07 can still be answered at any time; each is one setting in `CONFIG.simulation`.
+- Milestone 5 (day and night lighting from the real time, passive animations), Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).

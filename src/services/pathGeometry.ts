@@ -32,6 +32,13 @@ export class PathSampler {
     return lo;
   }
 
+  /** Segment index and the fraction along that segment at s (clamped to the path). */
+  locate(s: number): { i: number; f: number } {
+    const c = Math.min(this.length, Math.max(0, s));
+    const i = this.segment(c);
+    return { i, f: (c - this.cum[i]) / (this.cum[i + 1] - this.cum[i] || 1) };
+  }
+
   /** Point and unit tangent at s (clamped to the path). */
   at(s: number): { x: number; z: number; tx: number; tz: number } {
     const c = Math.min(this.length, Math.max(0, s));

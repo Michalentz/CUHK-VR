@@ -8,6 +8,7 @@ import { geography } from '../../data/geography';
 import { bestOverview, fovFor, frameView, type Insets, type Viewport } from '../../services/cameraFit';
 import { areaViewPoints } from '../../services/cameraViews';
 import { useAppStore, type FlyToRequest } from '../../state/useAppStore';
+import { busTracker } from '../Transport/busTracker';
 
 /** Default viewing direction: from the south-south-east, about 50° above the horizon. */
 const DEFAULT_DIR = new THREE.Vector3(0.22, 0.78, 0.59).normalize();
@@ -22,6 +23,8 @@ interface Flight { fromT: THREE.Vector3; toT: THREE.Vector3; from: THREE.Spheric
 
 const sph = new THREE.Spherical();
 const offset = new THREE.Vector3();
+const aim = new THREE.Vector3();
+const fwd = new THREE.Vector3();
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -71,6 +74,15 @@ function measureInsets(vp: Viewport): Insets {
   return ins;
 }
 
+/** Vertical centre (in NDC, up positive) of the screen area that panels and cards leave free. */
+function freeAreaNdcY(vp: Viewport) {
+  const ins = measureInsets(vp);
+  const top = ins.top;
+  const bottom = vp.height - ins.bottom;
+  if (bottom - top < 80) return 0;
+  return 1 - (top + bottom) / vp.height;
+}
+
 export function CameraRig() {
   const controls = useRef<MapControlsImpl>(null);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -80,6 +92,7 @@ export function CameraRig() {
   const shift = useRef(0);
   const started = useRef(false);
   const lastHeading = useRef(NaN);
+  const followView = useRef({ at: 0, ndcY: 0 });
 
   /** Works out where the camera should go for a request; flies there, or jumps if `instant`. */
   const go = (req: FlyToRequest, instant = false) => {
@@ -173,6 +186,29 @@ export function CameraRig() {
       camera.position.copy(c.target).add(offset.setFromSpherical(sph));
       if (t >= 1) flight.current = null;
       c.update();
+    }
+    // follow the selected bus: the target glides after it, the user can still turn and zoom
+    const st = useAppStore.getState();
+    if (st.followBus && st.selectedBusId && !flight.current) {
+      const p = busTracker.poses.get(st.selectedBusId);
+      if (p) {
+        const now = performance.now();
+        if (now - followView.current.at > 500) followView.current = { at: now, ndcY: freeAreaNdcY(vp) };
+        offset.copy(camera.position).sub(c.target);
+        // keep the bus in the middle of the area the panels leave free (above the bus card on phones):
+        // move the target along the ground, away from the camera's view, so the bus shows higher up
+        aim.copy(p);
+        const r = offset.length();
+        const elev = Math.asin(THREE.MathUtils.clamp(offset.y / r, 0.1, 1));
+        const ndcY = followView.current.ndcY;
+        if (ndcY !== 0) {
+          fwd.set(-offset.x, 0, -offset.z).normalize();
+          aim.addScaledVector(fwd, -(ndcY * r * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / Math.sin(elev));
+        }
+        c.target.lerp(aim, Math.min(1, dt * 4));
+        camera.position.copy(c.target).add(offset);
+        c.update();
+      }
     }
     // keep the view centred on the campus
     c.target.x = THREE.MathUtils.clamp(c.target.x, minX - PAD, maxX + PAD);

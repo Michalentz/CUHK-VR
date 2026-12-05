@@ -1,11 +1,12 @@
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CONFIG } from '../../config';
 import { useAppStore } from '../../state/useAppStore';
 import { BuildingLabels } from '../Buildings/BuildingLabels';
 import { Buildings } from '../Buildings/Buildings';
 import { Trees } from '../Environment/Trees';
+import { Buses } from '../Transport/Buses';
 import { RouteLines } from '../Transport/RouteLines';
 import { StopMarkers } from '../Transport/StopMarkers';
 import { CameraRig } from './CameraRig';
@@ -32,9 +33,25 @@ export function CampusScene() {
   const [dpr, setDpr] = useState(isSmallScreen ? 1.25 : 1.6);
   const clearSelection = useAppStore((s) => s.clearSelection);
   const down = useRef<{ x: number; y: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  // The canvas wrapper clips its overflow but can still be scrolled, for example when a label or
+  // badge that is off-screen is focused or scrolled into view; that would slide the scene away.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const pin = (e: Event) => {
+      const t = e.target as HTMLElement;
+      if (t !== el && !el.contains(t)) return;
+      if (t.scrollLeft || t.scrollTop) t.scrollTo(0, 0);
+    };
+    el.addEventListener('scroll', pin, true);
+    return () => el.removeEventListener('scroll', pin, true);
+  }, []);
 
   return (
     <div
+      ref={root}
       className="absolute inset-0 touch-none"
       onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }}
     >
@@ -58,6 +75,7 @@ export function CampusScene() {
         <RouteLines />
         <AfterFirstFrame>
           <StopMarkers />
+          <Buses />
           <BuildingLabels />
         </AfterFirstFrame>
         <CameraRig />

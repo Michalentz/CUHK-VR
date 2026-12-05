@@ -49,7 +49,7 @@ for (const vp of viewports) {
   const reopen = page.getByRole('button', { name: /^(Buildings|建筑|Shuttles|校巴|About|关于)$/ });
   if (await reopen.count()) await reopen.first().click();
   await page.getByRole('tab', { name: /^(Shuttles|校巴)$/ }).click();
-  await page.getByRole('button', { name: /Line 2/ }).first().click();
+  await page.locator('aside').getByRole('button', { name: /Line 2/ }).first().click();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/${vp.name}-shuttles.png` });
   await page.getByRole('button', { name: /^(Show on map|在地图上显示)$/ }).click();
@@ -58,6 +58,15 @@ for (const vp of viewports) {
   await page.getByRole('button', { name: 'Student Centre', exact: true }).click();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/${vp.name}-stop.png` });
+  // a simulated bus: open its card from a badge on screen and follow it (skipped when none is running)
+  const badge = page.locator('.bus-badge:visible').first();
+  if (await badge.count()) {
+    await badge.evaluate((e) => e.click()); // a DOM click: the badge moves with its bus
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: /^(Follow|跟随)$/ }).evaluate((e) => e.click());
+    await page.waitForTimeout(4000);
+    await page.screenshot({ path: `${out}/${vp.name}-bus.png` });
+  } else console.log(`${vp.name}: no simulated bus on screen at this time`);
   console.log(`${vp.name}: ${errors.length ? errors.length + ' console error(s)' : 'no console errors'}`);
   for (const e of errors.slice(0, 5)) console.log('   ', e.slice(0, 300));
   failures += errors.length;

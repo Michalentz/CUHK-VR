@@ -1,15 +1,19 @@
 import { CampusScene } from './components/CampusScene/CampusScene';
+import { BusCard } from './components/Transport/BusCard';
 import { StopCard } from './components/Transport/StopCard';
 import { BuildingCard } from './components/UI/BuildingCard';
 import { SidePanel } from './components/UI/SidePanel';
 import { TopBar } from './components/UI/TopBar';
 import { useT } from './i18n/strings';
+import { isDemoTime } from './services/appClock';
 import { useAppStore } from './state/useAppStore';
 import { useEffect } from 'react';
 
 export default function App() {
   const t = useT();
   const lang = useAppStore((s) => s.language);
+  // cards carry the notices themselves; the footer would show through them
+  const cardOpen = useAppStore((s) => Boolean(s.selectedBuildingId || s.selectedStopKey || s.selectedBusId));
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   }, [lang]);
@@ -21,8 +25,11 @@ export default function App() {
       <SidePanel />
       <BuildingCard />
       <StopCard />
-      <footer className="pointer-events-none absolute bottom-1 right-2 z-20 hidden max-w-[60vw] text-right text-[10px] leading-tight text-ink/60 md:block">
+      <BusCard />
+      <footer className={`pointer-events-none absolute bottom-1 right-2 z-20 hidden max-w-[60vw] text-right text-[10px] leading-tight text-ink/60 ${cardOpen ? '' : 'md:block'}`}>
         <p>{t.attribution}</p>
+        <p>{t.simulationNotice}</p>
+        {isDemoTime && <p className="font-semibold text-amber-900">{t.demoTime}</p>}
         <p>{t.prototypeNotice}</p>
       </footer>
     </main>

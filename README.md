@@ -48,7 +48,7 @@ Real feedback only.
 | User (role, no names) | Feedback | What was changed |
 |---|---|---|
 | User 1: CUHK-SZ student (the project owner), testing against the real campus | "please move the station in front of the research complex"; "move the station a bit closer to zhang lin bin building"; "please have the option to remove the lines of the bus route"; "there should be a track and field court here"; wanted Google-Maps-style navigation | Both stops moved; a "Route lines on the map" switch; the track and field ground drawn; turn-by-turn navigation with the next step at the top of the screen |
-| User 2: CUHK-SZ student, tried it on several devices | "It works great and it is accurate, even on all devices." | No change needed; confirmed that the laptop, iPad and phone layouts work |
+| User 2: tester, tried it on several devices | "It works great and it is accurate, even on all devices." | No change needed; confirmed that the laptop, iPad and phone layouts work |
 
 ## Improvements made
 
@@ -115,7 +115,7 @@ Map data © OpenStreetMap contributors (ODbL). Elevation: SRTM (NASA/USGS).
 | 用户（身份，不写姓名） | 反馈 | 做出的改进 |
 |---|---|---|
 | 用户 1：港中深学生（项目作者），对照真实校园测试 | 科研楼站应在楼前；张灵斌楼站应更靠近大楼；希望可以隐藏校巴线路；这里应有田径场；希望有类似 Google 地图的导航 | 两个站点已移动；新增"在地图上显示线路"开关；绘制田径场；加入顶部显示下一步的逐步导航 |
-| 用户 2：港中深学生，在多台设备上试用 | "很好用，而且很准确，在所有设备上都一样。" | 无需修改；确认笔记本、iPad 和手机布局均正常 |
+| 用户 2：测试者，在多台设备上试用 | "很好用，而且很准确，在所有设备上都一样。" | 无需修改；确认笔记本、iPad 和手机布局均正常 |
 
 ## 已做的改进
 

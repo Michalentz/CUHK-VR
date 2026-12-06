@@ -1,11 +1,17 @@
 import { create } from 'zustand';
+import { placeById, walkGraph } from '../data/navigation';
+import { appNow } from '../services/appClock';
 import { areaViewPoints, type ViewPoint } from '../services/cameraViews';
+import { routeViewPoints } from '../services/routeView';
+import { planTrip, type TripPlan } from '../services/tripPlanner';
 import type { LightingPreview } from '../services/solar';
 import type { CampusAreaId } from '../types/geography';
 import type { LineId } from '../types/transport';
 
 export type Language = 'en' | 'zh';
-export type PanelTab = 'buildings' | 'shuttles' | 'about';
+export type PanelTab = 'buildings' | 'directions' | 'shuttles' | 'about';
+/** -1 = walk all the way; k = bus option k of the plan */
+export type RouteChoice = number;
 
 /**
  * A request for the camera to fly somewhere; `nonce` makes repeated requests distinct.
@@ -38,6 +44,17 @@ interface AppState {
   lightingPreview: LightingPreview | null;
   /** stop the passive animations (clouds, birds, swaying trees, water); buses still move */
   reducedMotion: boolean;
+  /** walking and shuttle directions: place ids (see services/places.ts) and the plan between them */
+  routeFromId: string | null;
+  routeToId: string | null;
+  routePlan: TripPlan | null;
+  routeChoice: RouteChoice;
+  setRouteEnd: (which: 'from' | 'to', placeId: string | null) => void;
+  swapRouteEnds: () => void;
+  clearRoute: () => void;
+  chooseRoute: (choice: RouteChoice) => void;
+  /** plan again at the current time (bus options move on with the clock); keeps the camera still */
+  refreshRoute: () => void;
   setBrightness: (b: number) => void;
   setLightingPreview: (p: LightingPreview | null) => void;
   setReducedMotion: (r: boolean) => void;
@@ -79,8 +96,24 @@ const initialBrightness = Math.min(1.5, Math.max(0.5, Number(stored('wf-brightne
 const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const initialReduced = stored('wf-reduced-motion') === null ? prefersReduced : stored('wf-reduced-motion') === '1';
 
+/** The fastest option; a bus only if it arrives at least a minute before walking would. */
+function bestChoice(plan: TripPlan): RouteChoice {
+  let best = -1;
+  let t = plan.walk ? plan.at + plan.walk.seconds * 1000 : Infinity;
+  plan.buses.forEach((b, i) => {
+    if (b.arriveAt < t - 60_000) { best = i; t = b.arriveAt; }
+  });
+  return best;
+}
+
+function plan(fromId: string | null, toId: string | null): TripPlan | null {
+  const from = fromId ? placeById.get(fromId) : undefined;
+  const to = toId ? placeById.get(toId) : undefined;
+  return from && to && from.id !== to.id ? planTrip(walkGraph, from, to, appNow()) : null;
+}
+
 let nonce = 0;
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   brightness: initialBrightness,
   lightingPreview: null,
   reducedMotion: initialReduced,
@@ -93,6 +126,42 @@ export const useAppStore = create<AppState>((set) => ({
   setReducedMotion: (reducedMotion) => {
     store('wf-reduced-motion', reducedMotion ? '1' : '0');
     set({ reducedMotion });
+  },
+  routeFromId: null,
+  routeToId: null,
+  routePlan: null,
+  routeChoice: -1,
+  setRouteEnd: (which, placeId) => {
+    const { routeFromId, routeToId } = get();
+    const fromId = which === 'from' ? placeId : routeFromId;
+    const toId = which === 'to' ? placeId : routeToId;
+    const p = plan(fromId, toId);
+    const routeChoice = p ? bestChoice(p) : -1;
+    // the route takes over the map: close any card and stop following a bus
+    set({ routeFromId: fromId, routeToId: toId, routePlan: p, routeChoice, selectedBuildingId: null, selectedStopKey: null, selectedBusId: null, followBus: false });
+    if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
+  },
+  swapRouteEnds: () => {
+    const { routeFromId, routeToId } = get();
+    const p = plan(routeToId, routeFromId);
+    const routeChoice = p ? bestChoice(p) : -1;
+    set({ routeFromId: routeToId, routeToId: routeFromId, routePlan: p, routeChoice, followBus: false });
+    if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
+  },
+  clearRoute: () => set({ routeFromId: null, routeToId: null, routePlan: null, routeChoice: -1 }),
+  chooseRoute: (routeChoice) => {
+    const p = get().routePlan;
+    set({ routeChoice, followBus: false });
+    if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
+  },
+  refreshRoute: () => {
+    const { routeFromId, routeToId, routePlan: old, routeChoice } = get();
+    const p = plan(routeFromId, routeToId);
+    if (!p) return set({ routePlan: null, routeChoice: -1 });
+    // keep the chosen line if it still has an option; otherwise the fastest
+    const line = old && routeChoice >= 0 ? old.buses[routeChoice]?.lineId : undefined;
+    const keep = line ? p.buses.findIndex((b) => b.lineId === line) : -1;
+    set({ routePlan: p, routeChoice: line ? (keep >= 0 ? keep : bestChoice(p)) : routeChoice === -1 && old ? -1 : bestChoice(p) });
   },
   language: initialLanguage,
   selectedBuildingId: null,

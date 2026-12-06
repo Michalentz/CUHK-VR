@@ -156,6 +156,7 @@ Nothing could be retrieved. The only record of its contents is the project brief
 - G8. **"Fairy Lake Campus / 神仙湖校园"** appears on the official map as a dotted area and is not in OSM. It may be planned or a separate site. **Excluded** unless the owner says otherwise. The VR scene "The Fairy Lake, Middle Campus" places a Fairy Lake near the Middle Campus. The nearest named OSM water body is 神仙岭水库 (Shenxianling Reservoir), and it has not been confirmed that this is the same lake.
 - G9. **Building heights:** OSM gives `building:levels` for only some buildings and `height` for one. The rest will be estimated from S2 and S1 and marked approximate.
 - G10. **Missing, merged or unnamed footprints in OSM:** no named Teaching A, Conference Complex I/II or Duan Family College (Milestone 2: Teaching A and Duan Family College matched by position, see §7.1); Tx A–D are one "Teaching Complex" footprint; the School of Music buildings and the Philip Yu Hong Wong Anita Fung Yee Leung Library are not named (their footprints may be among the 14 unnamed buildings).
+- G11. **Building entrances are not mapped.** OSM has no entrances on campus buildings, so a walk starts and ends at the nearest stretch of mapped path round the building (up to about 50 m away). That short link is drawn dashed and labelled approximate in the app (D25).
 
 ---
 
@@ -183,7 +184,7 @@ The brief's four status values (VERIFIED_IN_PRIMARY_TIMETABLE, VERIFIED_IN_SECON
 3. **Terrain.** Proposal for Milestone 2: use an open global DEM (Copernicus GLO-30) clipped to the campus. Its licence and attribution need checking first. If that isn't possible, use stylised terraces at three levels, marked approximate.
 4. **University Drive corridor** (G6): rendered as a road ribbon only, with no off-campus buildings.
 5. **Building heights and shapes** (G9, G10): stylised approximations from S1 and S2, flagged per building as `geometrySource: "OSM_FOOTPRINT" | "APPROXIMATED_FROM_MAP"`.
-6. **Pedestrian network:** OSM footways cover the Lower Campus spine reasonably well. The Upper Campus, hillside stairs, lifts (for example the Minerva B3 lift) and covered corridors are incomplete. Walking routes over those parts will be labelled approximate.
+6. **Pedestrian network:** OSM footways cover the Lower Campus spine reasonably well. The Upper Campus, hillside stairs, lifts (for example the Minerva B3 lift) and covered corridors are incomplete. Walking routes over those parts will be labelled approximate. **Milestone 6 (D25):** the walking network is built from OSM ways only. It is one connected network of 15.8 km joining all three campus areas; 10 small pieces (8–171 m) that join nothing else in OSM are left out rather than joined by guesswork. Lifts and indoor routes are not in OSM and are not used.
 
 ---
 
@@ -224,6 +225,9 @@ The owner drew the bus routes on the official campus map ([prompts/03](prompts/0
 | D22 | School of Music stops, same side *(Prompt 09)* | Owner's second correction: "Both stations should be before the path to the school of music." Both platforms now stand **25 m before the gate road (node/14114498107) as seen going down, facing each other across University Drive**, on the Upper Campus side. The down platform did not move; the up platform moved about 50 m from east of the gate road. "Before" is read in the down direction, the timetable's order of stops; that reading is the AI's (see [prompts/09](prompts/09-school-of-music-same-side.md)). Replaces D18's "in its own direction of travel"; the entrance and the 25 m stay as in D18. |
 | D23 | Day and night lighting *(Prompt 08, Milestone 5)* | The light follows the **real sun and moon over the campus**, computed with SunCalc at the campus origin (22.6905° N, 114.2035° E) from the campus clock (Asia/Shanghai), not a simulated day. Every visitor sees the same sky at the same moment. The colours and light levels at each solar altitude (`src/services/skyPalette.ts`) are the AI's artistic choice, in the semi-cartoon style of the brief (§7.3). Brightness changes the screen exposure only. The lighting preview (morning, noon, sunset, night) shows the light of another time today; buses, timetables and the clock stay on the real time, and the app says so. |
 | D24 | Flags *(Prompt 08)* | Part 12 of the brief asks for waving flags, but no source gives the positions of the campus flagpoles. The AI asked; the owner answered "leave the flag poles for now". No flags are modelled. |
+| D25 | Walking network *(Milestone 6)* | Part 15 says not to invent pedestrian paths. The network (`tools/build_walk_network.py`) uses **OSM ways only**, joined only where they share an OSM node: footways, paths, steps, cycleways, and the campus roads, which have no separate pavements in OSM. Ways tagged `foot=no`, or `access=no`/`private` without `foot=yes`, are left out, and so is the road the owner says does not exist (D19). Between the campus areas, University Drive and its junctions are tagged `foot=no`, so walks use its **mapped pavements and crossings** instead (within 40 m of University Drive, inside the corridor of D3). Only the largest connected piece is kept. Where a place meets the network (G11), the short unmapped link is drawn dashed and called approximate. |
+| D26 | Walking times *(Milestone 6)* | No source gives walking times. The app uses **4.5 km/h on level ground**, slower uphill and on steep descents by Tobler's hiking function (W. Tobler, 1993) on the smoothed SRTM terrain, slopes capped at 30 %, and steps at 60 % of that speed. The app labels walking times as estimates. Route lengths are measured along the mapped paths, never in a straight line. |
+| D27 | Trip planning with the shuttles *(Milestone 6)* | The bus options use **only published departure times** (Lines 1, 1 late service and 2), shifted by the simulation's estimated journey times (D17, D20): walk to a stop, ride, walk on. The boarding time is the printed time at the first stop and an estimate elsewhere, and the app says which. Lines without published times (Line 1-Support, Line 3) are never given times: while they are running, the app mentions that they also serve the trip. Options that rest on a stop the printed timetable does not list (C12, C13) carry a warning. The plan is worked out from the clock alone, like the simulation, and shows the simulation notice. |
 
 ### 7.1 Identifications made by the AI during Milestone 2
 
@@ -265,11 +269,24 @@ None of these comes from a source, and none affects routes, stops or times. They
 | M5-8 | Lighting preview times: sunrise + 100 min, solar noon, sunset − 14 min, dusk + 150 min, on today's campus date | Moments that show each look well on any date of the year. |
 | M5-9 | Reduced motion follows the device's "reduce motion" setting until the user changes it in the app; it stops the clouds, birds, swaying trees and water, but not the buses | Part 12 asks for a reduced-motion setting; the buses carry information, so they keep moving. |
 
+### 7.4 Navigation choices made by the AI during Milestone 6
+
+None of these comes from a source. Each is a constant in `src/services/walkGraph.ts`, `walkDirections.ts` or `tripPlanner.ts`.
+
+| # | Choice | Why |
+|---|---|---|
+| M6-1 | Walking speed 4.5 km/h on the flat, Tobler's hiking function for slopes, steps at 60 %, slopes capped at 30 % (D26) | A common figure for an unhurried walk. The cap keeps the coarse 30 m terrain grid from producing absurd slopes. |
+| M6-2 | A building meets the network at up to 8 points: the nearest point of each mapped stretch within 25 m of the closest one. A stop platform meets it at up to 3 points within 8 m, a gate at up to 4 within 10 m | Entrances are not mapped (G11). Offering several points lets the route leave a building on the side that suits the trip, instead of always at its single nearest path. |
+| M6-3 | Be at the stop 1 minute before the bus; look for buses leaving in the next 3 hours; show at most 3 bus options, none arriving more than 10 minutes after walking would; pick a bus over walking only if it arrives at least a minute sooner | Keeps the list short and useful. Boarding at a later stop means being there when the bus pulls in, by the simulation's estimate. |
+| M6-4 | Directions announce a turn only at a junction and only if it is sharper than 35°; stretches shorter than 8 m are folded into the one before; a named building within 35 m of a turn is given as a landmark | OSM paths bend often; announcing every bend would bury the real turns. |
+| M6-5 | The walking route is drawn in violet with white dashes running in the walking direction; the bus part in the line's colour | No shuttle line uses violet (Lines 1 and 1-Support are blue, 2 orange, 3 green), so walking and riding never look alike. The dashes stop when reduced motion is on. |
+
 ---
 
 ## 8. Reproducibility
 
 - Overpass queries: `data-raw/osm/query_campus_features.overpassql`, `data-raw/osm/query_roads_surroundings.overpassql`.
 - Raw OSM extracts (ODbL, © OpenStreetMap contributors): `data-raw/osm/*.json`.
+- Generated data: `python tools/build_geography.py` (3D map), `python tools/build_routes.py` (bus paths and stops), then `python tools/build_walk_network.py` (walking network, which reads the 3D map's campus outlines).
 - Sun and moon positions: SunCalc 1.9.0, © 2014 Vladimir Agafonkin, BSD-2-Clause licence (`node_modules/suncalc/LICENSE`). The app credits it in the About panel.
 - Local copies of official material (git-ignored): `research/snapshots/`; see research/README.md.

@@ -3,10 +3,11 @@ import { useAppStore, type PanelTab } from '../../state/useAppStore';
 import { ShuttlePanel } from '../Transport/ShuttlePanel';
 import { AboutPanel } from './AboutPanel';
 import { BuildingList } from './BuildingList';
+import { DirectionsPanel } from './DirectionsPanel';
 
 /**
- * Left panel on wide screens; bottom sheet on phones. More tabs (walking directions, AI
- * assistant) arrive with later milestones.
+ * Left panel on wide screens; bottom sheet on phones. The AI assistant tab arrives with
+ * Milestone 7.
  */
 export function SidePanel() {
   const t = useT();
@@ -16,6 +17,7 @@ export function SidePanel() {
   const setOpen = useAppStore((s) => s.setPanelOpen);
   const tabs: { id: PanelTab; label: string }[] = [
     { id: 'buildings', label: t.buildings },
+    { id: 'directions', label: t.directions },
     { id: 'shuttles', label: t.shuttles },
     { id: 'about', label: t.about },
   ];
@@ -50,7 +52,7 @@ export function SidePanel() {
               aria-selected={tab === x.id}
               type="button"
               onClick={() => setTab(x.id)}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${tab === x.id ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}
+              className={`flex-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[13px] font-semibold transition ${tab === x.id ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}
             >
               {x.label}
             </button>
@@ -60,7 +62,7 @@ export function SidePanel() {
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
-      {tab === 'buildings' ? <BuildingList /> : tab === 'shuttles' ? <ShuttlePanel /> : <AboutPanel />}
+      {tab === 'buildings' ? <BuildingList /> : tab === 'directions' ? <DirectionsPanel /> : tab === 'shuttles' ? <ShuttlePanel /> : <AboutPanel />}
     </aside>
   );
 }

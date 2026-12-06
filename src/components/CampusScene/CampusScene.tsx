@@ -18,6 +18,7 @@ import { StopMarkers } from '../Transport/StopMarkers';
 import { CameraRig } from './CameraRig';
 import { Ground } from './Ground';
 import { Lighting } from './Lighting';
+import { RouteOverlay } from './RouteOverlay';
 
 const isSmallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700;
 /** sharp on high-density screens, within limits; PerformanceMonitor drops to 1 if frames suffer */
@@ -90,6 +91,7 @@ export function CampusScene() {
           <StopMarkers />
           <Buses />
           <BuildingLabels />
+          <RouteOverlay />
         </AfterFirstFrame>
         <CameraRig />
       </Canvas>

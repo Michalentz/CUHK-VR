@@ -10,6 +10,7 @@ Semi-cartoon 3D digital twin of the CUHK-Shenzhen campus with simulated shuttle 
 - `npm run build`: `tsc --noEmit && vite build`. There is no lint script.
 - `npx vite preview --port 4173 --strictPort`: serves `dist/`.
 - `node tools/screenshot.mjs [url] [outDir]`: headless smoke test at laptop, iPad and phone sizes; fails on console errors. It uses Edge by default. Where Edge is missing (cloud machines), run `npx playwright install chromium` and set `BROWSER_CHANNEL=bundled`.
+- `python tools/build_geography.py`, `tools/build_routes.py`, `tools/build_walk_network.py` (in that order): regenerate the 3D map, the bus paths and the walking network from the raw extracts in `data-raw/`.
 - `?at=YYYY-MM-DDTHH:MM` on the URL starts the app clock at that campus time (demo clock; the app labels it).
 
 ## Stack

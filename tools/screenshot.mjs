@@ -48,7 +48,7 @@ for (const vp of viewports) {
   await page.screenshot({ path: `${out}/${vp.name}-all.png` });
 
   // shuttles: open the tab, expand Line 2, show it on the map, then open a stop
-  const reopen = page.getByRole('button', { name: /^(Buildings|建筑|Shuttles|校巴|About|关于)$/ });
+  const reopen = page.getByRole('button', { name: /^(Buildings|建筑|Directions|路线|Shuttles|校巴|About|关于)$/ });
   if (await reopen.count()) await reopen.first().click();
   await page.getByRole('tab', { name: /^(Shuttles|校巴)$/ }).click();
   await page.locator('aside').getByRole('button', { name: /Line 2/ }).first().click();
@@ -69,6 +69,23 @@ for (const vp of viewports) {
     await page.waitForTimeout(4000);
     await page.screenshot({ path: `${out}/${vp.name}-bus.png` });
   } else console.log(`${vp.name}: no simulated bus on screen at this time`);
+  // directions: Muse College Block A to the University Library, walking, then the first bus option
+  if (await reopen.count()) await reopen.first().click();
+  await page.getByRole('tab', { name: /^(Directions|路线)$/ }).click();
+  await page.getByPlaceholder(/^(Starting point|起点)$/).fill('muse college block a');
+  await page.getByRole('option').first().getByRole('button').click();
+  await page.getByPlaceholder(/^(Destination|目的地)$/).fill('library');
+  await page.getByRole('option').first().getByRole('button').click();
+  await page.waitForTimeout(800);
+  await page.getByRole('radio').first().click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${out}/${vp.name}-walk.png` });
+  const busOption = page.getByRole('radio').nth(1);
+  if (await busOption.count()) {
+    await busOption.click();
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `${out}/${vp.name}-walk-bus.png` });
+  }
   console.log(`${vp.name}: ${errors.length ? errors.length + ' console error(s)' : 'no console errors'}`);
   for (const e of errors.slice(0, 5)) console.log('   ', e.slice(0, 300));
   failures += errors.length;

@@ -258,3 +258,37 @@ How it was checked:
 Still open:
 - Part 17's "Campus simulation" status panel isn't built yet; the Shuttles panel already shows the campus time and the buses on the road for each line.
 - Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
+
+### Prompt 12: back to the project
+Verbatim, with how the AI read it: [prompts/12-milestone-6.md](prompts/12-milestone-6.md).
+
+- **The owner's message:** the work in between was for a different project; continue with this one. The AI took that as Milestone 6 (walking and shuttle routes). Building search already existed.
+- **Branch.** Milestone 6 is on a new branch, `milestone-6`, made from `milestone-5`, which the owner has not merged yet. Nothing was pushed to `main`.
+
+### Milestone 6: walking and shuttle routes (done by the AI)
+
+- **A walking network from OpenStreetMap only** (D25). `tools/build_walk_network.py` turns the OSM footways, paths, steps, cycleways and campus roads into a network that joins only where OSM ways share a node, so no path is added by hand. Ways tagged `foot=no` are left out. Between the campus areas, University Drive itself is tagged `foot=no`, so walks follow its mapped pavements and crossings. The owner's correction D19 applies here too. The result is one connected network of 15.8 km over all three campus areas. Ten small pieces that join nothing else in OSM are left out rather than joined by guesswork.
+- **Routes by Dijkstra, timed by the terrain** (D26). Walking times use 4.5 km/h on the flat, slower uphill by Tobler's hiking function on the SRTM terrain, and slower on steps; every route also gives its length and how much it climbs and descends. Lengths run along the paths, never in a straight line. Buildings have no mapped entrances (G11), so a walk starts and ends at the nearest mapped stretch round the building; that short link is drawn dashed and called approximate. A trip plan takes a few milliseconds.
+- **Walk, or walk + shuttle + walk** (D27). For each line with published times, the planner tries every pair of stops, finds the next departure the walker can catch, and adds the simulation's estimated ride time. It shows up to three bus options next to walking, each with when to leave, the bus time (printed at the first stop, an estimate elsewhere) and the arrival time, and marks the fastest. Lines without published times are never given times; while they run, the panel says they also serve the trip. A bus option that relies on a stop the printed timetable does not list carries the C12/C13 warning. The simulation notice is shown with every bus option.
+- **Step-by-step directions.** Head south-west along the path, turn left along the campus road by Teaching B, cross University Drive, take the steps, arrive. Turns are announced only at junctions, with a nearby named building as a landmark. Tapping a step flies the camera there. English and Chinese.
+- **Directions panel** (left panel, or bottom sheet on phones). From and To fields search buildings, bus stops and the two named gates in English or Chinese, by alias, or word by word ("muse a"). Swap and clear buttons. The building and stop cards get "Directions" and "From here" buttons.
+- **Route on the map.** The walking part is violet with white dashes running in the walking direction (they stop with reduced motion), the bus part is in the line's colour, the unmapped links are dashed, and A and B pins mark the ends, with line badges where you get on and off. The camera frames the whole route beside the panel. Bus options are worked out again every 30 seconds as the clock moves on.
+
+Problems found by the AI's own checks and fixed:
+- **The route line was hidden under its own white outline**: transparent lines are drawn after opaque ones whatever their order. Both are now transparent, so the order holds.
+- **The camera kept following a bus** after a route was chosen. Choosing a route now stops following and closes any open card.
+- **The end pin was hidden under the University Library bus-stop marker.** The route pins now sit above the stop markers.
+- **The route was framed edge to edge**, so its ends touched the screen border. The camera now keeps a margin round the route.
+- **The walking line and the Line 1 line were both blue.** Walking is now violet, a colour no line uses.
+- **Lines without times were mentioned at 23:40**, when they do not run. They are now mentioned only during their printed service periods.
+- **"harmonia college a" found nothing**, because the official name is "Harmonia College Block A". The search now also matches word by word.
+- **Wording:** a walk that starts on a crossing read "Head east along the crossing" (now "Cross the road"), and the note about the unmapped link said "from the building" even when the walk starts at a bus stop (now neutral).
+
+How it was checked:
+- 143 unit tests, 19 of them new: the network is one piece and reaches all three areas, keeps the removed Shaw College road out and never uses University Drive's road surface; every place meets the network within 60 m; routes are never shorter than the straight line, run at a walking pace, are the same length both ways and take longer uphill; directions add up to the route; bus options use real departures only, in time order, and are the same every time for the same moment. `npm run build` passes.
+- The smoke script, extended with a Directions run, at laptop, iPad and phone sizes at 10:00: no console errors. Extra screenshots at 23:40 and in Chinese.
+
+Still open:
+- Part 17's "Saved locations" and the "Campus simulation" status panel aren't built yet.
+- Lifts and indoor routes (for example the Minerva College lift) are not in OSM, so walks never use them.
+- Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).

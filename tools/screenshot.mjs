@@ -14,8 +14,10 @@ const viewports = [
   { name: 'phone', width: 390, height: 844, dpr: 2, mobile: true },
 ];
 
+// BROWSER_CHANNEL=bundled uses Playwright's own Chromium (npx playwright install chromium)
+const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
 const browser = await chromium.launch({
-  channel: process.env.BROWSER_CHANNEL ?? 'msedge',
+  channel: channel === 'bundled' ? undefined : channel,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 let failures = 0;

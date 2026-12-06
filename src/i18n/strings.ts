@@ -1,5 +1,6 @@
 import { useAppStore, type Language } from '../state/useAppStore';
 import type { BuildingCategory, HeightSource, NameSource } from '../types/buildings';
+import type { LightingPreview, LightPhase } from '../services/solar';
 import type { CampusAreaId } from '../types/geography';
 
 const en = {
@@ -26,6 +27,7 @@ const en = {
   flyHere: 'Fly here',
   prototypeNotice: 'Independent student prototype. Not an official university application.',
   attribution: 'Map data © OpenStreetMap contributors · Elevation: SRTM (NASA/USGS) · Approximate 3D models',
+  creditSunCalc: 'Sun and moon positions: SunCalc, © 2014 Vladimir Agafonkin (BSD-2-Clause licence)',
   dragHint: 'Drag to pan · Right-drag or two fingers to rotate · Scroll or pinch to zoom',
   loading: 'Building the campus…',
   aboutBody:
@@ -94,6 +96,24 @@ const en = {
   noMoreToday: 'No more buses today',
   busAria: (line: string, id: string) => `${line}, simulated bus ${id}`,
   demoTime: 'Demo time: the clock was set by the page link, not the device clock.',
+  timeAndLighting: 'Time and lighting',
+  campusZone: 'Shenzhen, UTC+8',
+  deviceTime: 'Your device',
+  phase: { night: 'Night', dawn: 'Dawn', sunrise: 'Sunrise', morning: 'Morning', afternoon: 'Afternoon', sunset: 'Sunset', dusk: 'Dusk' } as Record<LightPhase, string>,
+  sunAbove: (deg: number) => `Sun ${deg}° above the horizon`,
+  sunBelow: (deg: number) => `Sun ${deg}° below the horizon`,
+  sunriseSunset: (rise: string, set: string) => `Sunrise ${rise} · Sunset ${set}`,
+  moonLit: (pct: number) => `Moon up, ${pct}% lit`,
+  brightness: 'Brightness',
+  reset: 'Reset',
+  lightingPreview: 'Lighting preview',
+  previewLive: 'Live',
+  preview: { morning: 'Morning', noon: 'Noon', sunset: 'Sunset', night: 'Night' } as Record<LightingPreview, string>,
+  previewNote: 'Preview changes the lighting only; buses and timetables stay on the real time.',
+  reduceMotion: 'Reduce motion',
+  reduceMotionNote: 'Stops the clouds, birds, swaying trees and water ripples. Buses keep moving.',
+  lightingSource: 'Sun and moon positions are calculated with SunCalc for the campus location and the current time. The colours are an artistic choice.',
+  environmentButton: (time: string, phase: string) => `Campus time ${time}, ${phase}. Time and lighting settings`,
 };
 
 export type Strings = typeof en;
@@ -122,6 +142,7 @@ const zh: Strings = {
   flyHere: '前往',
   prototypeNotice: '独立学生原型作品，非大学官方应用。',
   attribution: '地图数据 © OpenStreetMap 贡献者 · 高程：SRTM（NASA/USGS）· 3D 模型为近似示意',
+  creditSunCalc: '太阳与月亮位置：SunCalc，© 2014 Vladimir Agafonkin（BSD-2-Clause 许可）',
   dragHint: '拖动平移 · 右键拖动或双指旋转 · 滚轮或双指缩放',
   loading: '正在构建校园…',
   aboutBody:
@@ -189,6 +210,24 @@ const zh: Strings = {
   noMoreToday: '今日已无班次',
   busAria: (line, id) => `${line}，模拟车辆 ${id}`,
   demoTime: '演示时间：时钟由页面链接设定，而非设备时钟。',
+  timeAndLighting: '时间与光照',
+  campusZone: '深圳，UTC+8',
+  deviceTime: '本机时间',
+  phase: { night: '夜间', dawn: '黎明', sunrise: '日出', morning: '上午', afternoon: '下午', sunset: '日落', dusk: '黄昏' },
+  sunAbove: (deg) => `太阳高度角 ${deg}°`,
+  sunBelow: (deg) => `太阳位于地平线下 ${deg}°`,
+  sunriseSunset: (rise, set) => `日出 ${rise} · 日落 ${set}`,
+  moonLit: (pct) => `月亮已升起（月面亮度 ${pct}%）`,
+  brightness: '亮度',
+  reset: '重置',
+  lightingPreview: '光照预览',
+  previewLive: '实时',
+  preview: { morning: '早晨', noon: '正午', sunset: '日落', night: '夜晚' },
+  previewNote: '预览只改变光照效果，校巴和时刻表仍按真实时间运行。',
+  reduceMotion: '减少动态效果',
+  reduceMotionNote: '停止云朵、飞鸟、树木摆动和水面波纹。校巴照常行驶。',
+  lightingSource: '太阳和月亮的位置由 SunCalc 按校园位置和当前时间计算，色彩为艺术化处理。',
+  environmentButton: (time, phase) => `校园时间 ${time}，${phase}。时间与光照设置`,
 };
 
 export const STRINGS: Record<Language, Strings> = { en, zh };

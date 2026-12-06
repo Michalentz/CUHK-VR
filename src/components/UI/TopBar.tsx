@@ -1,11 +1,13 @@
 import { AREA_LABEL, AREA_SHORT, useT } from '../../i18n/strings';
 import { useAppStore } from '../../state/useAppStore';
 import type { CampusAreaId } from '../../types/geography';
+import { EnvironmentControl } from './EnvironmentControl';
 
 const AREAS: (CampusAreaId | 'all')[] = ['all', 'upper', 'middle', 'lower'];
 
 /**
- * First row: brand on the left; compass (tap for north-up) and language on the right.
+ * First row: brand on the left; compass (tap for north-up), the clock and lighting control, and
+ * language on the right.
  * Area buttons: full-width second row on phones, under the language button elsewhere.
  */
 export function TopBar() {
@@ -20,7 +22,7 @@ export function TopBar() {
       data-hud="top"
       className="pointer-events-none absolute inset-x-0 top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4"
     >
-      <div className="glass pointer-events-auto flex min-w-0 items-center gap-2.5 justify-self-start rounded-2xl px-3 py-2 sm:px-4">
+      <div className="glass pointer-events-auto flex min-w-0 max-w-full items-center gap-2.5 justify-self-start rounded-2xl px-3 py-2 sm:px-4">
         <div className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-sm" aria-hidden>
           <svg viewBox="0 0 24 24" className="size-5" fill="currentColor"><path d="M12 2C8 2 5 5.1 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.9-3-7-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" /></svg>
         </div>
@@ -45,6 +47,7 @@ export function TopBar() {
             <text x="16" y="13.4" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#fff">{t.north}</text>
           </svg>
         </button>
+        <EnvironmentControl />
         <div className="glass flex items-center rounded-2xl p-1">
           <button
             type="button"

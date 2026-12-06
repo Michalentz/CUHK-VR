@@ -105,7 +105,7 @@ export function computeTarget(epochMs: number, out: EnvState = target): EnvState
     out.keyIntensity = moonAlt > 1 ? moonI : 0.06 * fade;
   }
   // soft-edged, never fully black (semi-cartoon); fading with the light at dusk
-  out.shadowIntensity = Math.min(0.82, out.keyIntensity / 1.4) * (alt > -5 ? 1 : 0.6);
+  out.shadowIntensity = Math.min(0.92, out.keyIntensity / 1.2) * (alt > -5 ? 1 : 0.6);
   return out;
 }
 

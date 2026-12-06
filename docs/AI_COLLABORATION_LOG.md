@@ -205,3 +205,56 @@ Checked on laptop, iPad and phone sizes with the smoke script (`tools/screenshot
 Still open:
 - Questions 1–4 of Prompt 07 can still be answered at any time; each is one setting in `CONFIG.simulation`.
 - Milestone 5 (day and night lighting from the real time, passive animations), Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
+
+## Session 2: 2026-12-05 to 2026-12-06
+
+### After Milestone 4: "run the current progress for me"
+Verbatim in [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md). The AI started the preview build and opened it at a demo time, so that buses were running.
+
+### Prompt 08: textures, lighting and Milestone 5
+Verbatim, with how the AI read it: [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md).
+
+- **The owner asked for** textures, clarity, base colours, shaders, proper shadows and lighting, and the next phase, which is Milestone 5: real-time day and night lighting and passive animations.
+- **The AI read it as one piece of work.** The new materials and lights had to work at every hour of the day, so the visual upgrade and Milestone 5 were built together.
+
+### Prompt 09: School of Music stops on one side
+Verbatim, with how the AI read it: [prompts/09-school-of-music-same-side.md](prompts/09-school-of-music-same-side.md).
+
+- **The owner's correction:** both stops should come before the road into the School of Music, not one on each side of it.
+- **The fix:** the two platforms now face each other across University Drive, 25 m before the gate road as seen going down, on the Upper Campus side. The route input's `"before"` rule takes a new `"side"` option, so the rule stays in the data. "Before" is read in the down direction, the timetable's order; that reading is the AI's and is a one-word change if wrong. Decision D22. The stop test was rewritten: both platforms must share one road point, stand under 12 m apart, and be within 40 m of the junction on its Upper Campus side.
+
+### Prompts 10 and 11: working hours and the cloud
+Verbatim: [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md).
+
+- **Working hours (Prompt 10).** The AI worked until the usage limit, resumed once after the 12:10 reset, and stopped at 17:00 so that no work ran after the 17:10 reset. It saved the work as a work-in-progress commit, reported, and waited.
+- **The cloud (Prompt 11).** The AI pushed the project to the owner's private GitHub repository, with Milestone 5 on a branch `milestone-5`, and wrote `CLAUDE.md` and `HANDOFF.md` so that a cloud session could continue. Starting a cloud session from the editor failed, so the AI told the owner it has to be started from claude.ai/code. The owner's handoff prompt was pasted into the session on the computer, which carried on there.
+- **Answers and go-ahead.** At 17:21 the owner answered the open questions: no flags for now (D24), and the four Prompt 07 defaults are accepted (D20). The AI didn't take that as a go-ahead and asked; the owner replied "continue", then "I need you to continue till you finish".
+
+### Milestone 5: real-time lighting, materials and passive animations (done by the AI)
+
+- **Light from the real sky.** The sun and moon are computed with SunCalc at the campus coordinates from the campus clock, so every visitor sees the same sky at the same moment (D23). On 7 December 2026 the sun rises at 06:52, is highest at 12:16 (44.8° up) and sets at 17:40; tests check these against the campus position. One light casts the shadows: the sun by day, the moon at night when it is up.
+- **Sky and colours.** A sky dome shows a gradient that warms towards the sun, the sun, the moon with its real phase, and stars that fade in after dusk. The colours and light levels for each height of the sun are the AI's artistic choice (§7.3, M5-1): long soft shadows in the morning, bright light at noon, orange and pink at sunset, dark blue at night. Changes are eased, so the light never jumps.
+- **Materials.** Procedural textures, with no photos of the campus: grass, asphalt with a dashed centre line on the main two-way roads, paving on footpaths, roof gravel, striped pitches, and water with moving ripples that takes the sky's colour. Neutral tone mapping keeps the pastel base colours true.
+- **Buildings.** Facades with a window style for each kind of building (ribbon windows for teaching and research, curtain walls for the library and sports buildings, paired windows for colleges and residences), windows that light up one by one at dusk, walls slightly darker near the ground, parapets and rooftop plant boxes on flat roofs, a soft contact shadow round each building, and a slight colour variation between buildings.
+- **Night.** Street lamps switch on one by one as the sun sets, with pools of light on the ground and under the bus shelters; buses get headlights, tail lights and a beam on the road ahead. The lamp positions are decorative (M5-4).
+- **Passive animation.** Clouds drift on a ring outside the campus, so they never hide a building; trees sway, each in its own rhythm; water ripples; a small flock of birds crosses now and then by day. Reduced motion stops all of these but the buses, and follows the device's own setting until changed in the app. Flags were left out (D24).
+- **Clock and lighting control (top right).** A sun or moon icon with the campus time opens a panel with the campus time (Shenzhen, UTC+8), the device's own clock and time zone, the time of day, the sun's height, sunrise and sunset, a brightness slider, the lighting preview (morning, noon, sunset, night, with the note that buses and timetables stay on the real time), the reduced-motion switch, and the demo-time note when the clock was set by the link. English and Chinese. The button gets an amber ring while a preview is on.
+- **Credits.** SunCalc (BSD-2-Clause) is credited in the About panel and in SOURCE_AUDIT §8.
+
+Problems found by the AI's own checks and fixed:
+- **No visible shadows.** The shadow map was being drawn: the AI read it back from the GPU and compared frames with shadows on and off. But the sky's fill light washed the shadows out, and at whole-campus zoom they were also blurred. The daytime fill light was lowered, the sun raised, the shadows made stronger and their edges narrower. Building and tree shadows now show at every zoom.
+- **Muddy sunsets.** Orange light on green grass turned the campus brown. The fill light at sunset is now a cool lavender, so lit faces are warm and the shade is cool.
+- **Dark clouds at sunset.** Clouds were lit like solid objects and went grey-brown. They now take a glow from the sky's colour: peach at sunset, slate blue at night.
+- **Notices unreadable at night.** The footer's dark text vanished against the night sky, so it now has a light backing.
+- **A jump in the sky colours.** A test found a sudden change in the sun's colour at −8°; the night keyframes were corrected.
+- **Name hidden on phones.** The new clock button pushed the compass over the app name. The name now shortens instead.
+- **A removed shadow type.** three.js r187 no longer has soft PCF shadows and warned in the console; the scene uses PCF shadows with a blur radius instead.
+
+How it was checked:
+- 124 unit tests, including the new sun, moon and palette tests and the lamp and roof-unit placement tests. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes at 12:20 and 21:00: no console errors. Extra screenshots at 08:20, 09:00, 10:30, 17:05, 17:25 and 21:00, of the sunset and night previews, and of the control panel in English and Chinese on a laptop and a phone. Reduced motion and brightness were checked in the browser, including that both are remembered.
+- Not checked: speed on a real phone. The screenshots ran in a headless browser with software rendering. The scene uses one 2048-pixel shadow map (1024 on small screens), instancing for trees, lamps and roof units, and the existing monitor that lowers the resolution when frames are slow.
+
+Still open:
+- Part 17's "Campus simulation" status panel isn't built yet; the Shuttles panel already shows the campus time and the buses on the road for each line.
+- Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).

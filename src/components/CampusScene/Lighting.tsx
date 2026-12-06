@@ -58,7 +58,7 @@ export function Lighting({ shadowMapSize = 2048 }: { shadowMapSize?: number }) {
         shadow-camera-near={10}
         shadow-camera-far={4500}
         shadow-bias={-0.0004}
-        shadow-radius={3}
+        shadow-radius={2}
       />
     </>
   );

@@ -3,8 +3,10 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { campusCentre } from '../../data/campus';
 import { appNow } from '../../services/appClock';
+import { smoothstep } from '../../services/skyPalette';
 import { useAppStore } from '../../state/useAppStore';
 import { seededRandom } from '../../utils/geometry2d';
+import { env } from './environment';
 
 const CLOUDS = 16;
 const PUFFS = 6;
@@ -48,6 +50,9 @@ export function Clouds() {
   useFrame((_, dt) => {
     const m = mesh.current;
     if (!m) return;
+    // lit by the sky: a warm glow round sunrise and sunset, faint and cool at night
+    const glow = smoothstep(-6, 0, env.sunAltDeg) * (1 - smoothstep(8, 20, env.sunAltDeg));
+    material.emissive.copy(env.horizonSun).lerp(env.horizonAway, 0.35).multiplyScalar(0.1 + 0.4 * glow);
     if (!useAppStore.getState().reducedMotion) clock.current += Math.min(dt, 0.1);
     const turn = (clock.current % LAP_S) / LAP_S * Math.PI * 2;
     let i = 0;

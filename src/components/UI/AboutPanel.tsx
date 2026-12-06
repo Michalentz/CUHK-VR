@@ -13,6 +13,7 @@ export function AboutPanel() {
         <p>Presented by the Division of Intercultural Communication, School of Humanities and Social Science, The Chinese University of Hong Kong, Shenzhen</p>
       </div>
       <p className="text-xs text-ink-soft">{t.attribution}</p>
+      <p className="text-xs text-ink-soft">{t.creditSunCalc}</p>
     </div>
   );
 }

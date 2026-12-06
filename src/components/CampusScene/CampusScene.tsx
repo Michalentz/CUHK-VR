@@ -1,10 +1,16 @@
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as THREE from 'three';
 import { CONFIG } from '../../config';
 import { useAppStore } from '../../state/useAppStore';
 import { BuildingLabels } from '../Buildings/BuildingLabels';
+import { BuildingDetails } from '../Buildings/BuildingDetails';
 import { Buildings } from '../Buildings/Buildings';
+import { Birds } from '../Environment/Birds';
+import { Clouds } from '../Environment/Clouds';
+import { EnvironmentController, Sky } from '../Environment/Sky';
+import { StreetLights } from '../Environment/StreetLights';
 import { Trees } from '../Environment/Trees';
 import { Buses } from '../Transport/Buses';
 import { RouteLines } from '../Transport/RouteLines';
@@ -13,8 +19,9 @@ import { CameraRig } from './CameraRig';
 import { Ground } from './Ground';
 import { Lighting } from './Lighting';
 
-const SKY = '#cfe6f5';
 const isSmallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700;
+/** sharp on high-density screens, within limits; PerformanceMonitor drops to 1 if frames suffer */
+const BEST_DPR = typeof window === 'undefined' ? 1.5 : Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 2);
 
 /**
  * Mounts its children after the first frame. drei <Html> elements mounted in the same commit as
@@ -30,7 +37,7 @@ function AfterFirstFrame({ children }: { children: ReactNode }) {
 }
 
 export function CampusScene() {
-  const [dpr, setDpr] = useState(isSmallScreen ? 1.25 : 1.6);
+  const [dpr, setDpr] = useState(BEST_DPR);
   const clearSelection = useAppStore((s) => s.clearSelection);
   const down = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -56,22 +63,28 @@ export function CampusScene() {
       onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }}
     >
       <Canvas
-        shadows
+        shadows="percentage"
         dpr={dpr}
         camera={{ fov: CONFIG.camera.fov, near: 2, far: 9000, position: [400, 1600, 1200] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        // Neutral tone mapping keeps the pastel base colours true
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
         onPointerMissed={(e) => {
           const d = down.current;
           if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) clearSelection();
         }}
       >
-        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(isSmallScreen ? 1.25 : 1.6)} />
-        <color attach="background" args={[SKY]} />
-        <fog attach="fog" args={[SKY, 2200, 5200]} />
+        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(BEST_DPR)} />
+        <fog attach="fog" args={['#cfe6f5', 2200, 5200]} />
+        <EnvironmentController />
+        <Sky />
         <Lighting shadowMapSize={isSmallScreen ? 1024 : 2048} />
         <Ground />
         <Buildings />
+        <BuildingDetails />
         <Trees />
+        <StreetLights />
+        <Clouds />
+        <Birds />
         <RouteLines />
         <AfterFirstFrame>
           <StopMarkers />

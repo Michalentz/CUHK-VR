@@ -31,6 +31,28 @@ export function createBuildingGeometry(b: CampusBuilding, terrain: TerrainSample
   });
   geometry.rotateX(-Math.PI / 2);
   geometry.translate(0, bottomY + BEVEL, 0);
+  // per-vertex height above the ground (walls darken towards it) and a slight per-building tint
+  const pos = geometry.getAttribute('position');
+  const ground = new Float32Array(pos.count);
+  const colour = new Float32Array(pos.count * 3);
+  const [r, g, bl] = tintOf(b.osmId);
+  for (let i = 0; i < pos.count; i++) {
+    ground[i] = pos.getY(i) - terrain.heightAt(pos.getX(i), pos.getZ(i));
+    colour.set([r, g, bl], i * 3);
+  }
+  geometry.setAttribute('aGround', new THREE.BufferAttribute(ground, 1));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   geometry.computeBoundingSphere();
   return { geometry, groundY, topY };
+}
+
+/** A small, stable variation of brightness and warmth, so neighbouring buildings differ. */
+export function tintOf(id: string): [number, number, number] {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  const a = ((h >>> 0) % 1000) / 1000;
+  const w = (((h >>> 10) >>> 0) % 1000) / 1000;
+  const k = 0.95 + a * 0.08;
+  const warm = (w - 0.5) * 0.05;
+  return [k * (1 + warm), k, k * (1 - warm)];
 }

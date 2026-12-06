@@ -19,6 +19,30 @@ Delete this file when Milestone 5 is committed.
 - `src/utils/ribbon.ts`: ribbons now return `uvs`: u across the road (0–1), v along it in metres. Use these for lane markings and paving.
 - `suncalc` and `@types/suncalc` installed.
 
+## Progress on 6 Dec, second session (stopped at 17:00 for the owner's 17:10 rule)
+
+Steps 1–9 are built and wired into the scene (`CampusScene.tsx`). Tests pass (124), `npm run build` passes, and the smoke screenshots show no console errors.
+
+- `Environment/environment.ts` + `Sky.tsx` (`EnvironmentController`, priority −1): sun and moon from SunCalc, eased; fog, exposure (brightness) and window glow are applied there.
+- Sky dome shader: gradient, sun, moon with its phase, stars. Night and sunset colours are confirmed in screenshots.
+- `Lighting.tsx` is driven by `env`. The light stays at least 12° up, and the shadow intensity is capped at 0.82.
+- Store: `brightness`, `lightingPreview`, `reducedMotion` (persisted).
+- Textures (`Environment/textures.ts`): grass, asphalt with a dashed centre line on two-way 8 m roads, paving, roof gravel, pitch stripes, water normal map, glow and beam.
+- Buildings: new facades by category, a night window map, darker wall bases (`aGround`), a per-building tint, plus `BuildingDetails.tsx` (parapets, ground contact skirts, roof units).
+- Trees: two-tone crowns and a sway shader.
+- `StreetLights.tsx`: each lamp has its own switch-on moment, with light pools, also under the shelters.
+- Bus head and tail lights and road beams (`Buses.tsx`, `busLightsGeometry`).
+- `Clouds.tsx` (a ring outside the campus) and `Birds.tsx`.
+
+**Open bug, fix first: shadows don't show in the normal render.** With only the key light visible (hemisphere and ambient hidden through `page.evaluate`), tree and building shadows are clearly there. With all lights on, no shadow is visible at 10:30, even after the light rebalance (the sun is now 3.0–3.3, the hemisphere about 0.85). Ideas to check:
+- whether the hemisphere light is far brighter than expected under NeutralToneMapping (sample pixel values with and without it);
+- whether hiding the lights fixed things only because the shaders recompiled (programs first compiled before the shadow map existed?), for example by forcing `material.needsUpdate` after the first frame;
+- whether `shadow.intensity` or `normalBias` behave differently from what is assumed.
+
+Keep the debug approach: a temporary `window.__key = light` in `Lighting.tsx`, then evaluate in Playwright. Remove it afterwards.
+
+Still to do after that bug: tune the sunset (it looked dark and grey before the rebalance; re-check), step 10 (UI), then steps 11–13 (checks, docs, commit).
+
 ## Still to do (the plan)
 
 Rendering notes for three r187 and R3F 9:

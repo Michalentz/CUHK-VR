@@ -41,14 +41,14 @@ const key = (alt: number, c: Record<'zenith' | 'horizonSun' | 'horizonAway' | 'f
 
 /** Keyframes by solar altitude in degrees, ascending. */
 export const SKY_KEYS: readonly Key[] = [
-  key(-18, { zenith: '#070c1d', horizonSun: '#18223f', horizonAway: '#121a33', fog: '#141c36', sun: '#ff7a45', hemiSky: '#6f86c6', hemiGround: '#1d2433' }, 0, 0.8, 0.1),
-  key(-9, { zenith: '#0d1633', horizonSun: '#3a3560', horizonAway: '#1b2547', fog: '#1e2848', sun: '#ff7a45', hemiSky: '#7488c2', hemiGround: '#232a3a' }, 0, 0.82, 0.1),
-  key(-4, { zenith: '#1d2b5a', horizonSun: '#c4706a', horizonAway: '#4b4a7a', fog: '#56567f', sun: '#ff7a45', hemiSky: '#8e94c4', hemiGround: '#3a3842' }, 0, 0.86, 0.1),
-  key(0, { zenith: '#35589a', horizonSun: '#ff9c6b', horizonAway: '#b392b5', fog: '#c6a2b3', sun: '#ff8c4d', hemiSky: '#b8b4d6', hemiGround: '#6b6a5c' }, 0.9, 0.95, 0.12),
-  key(4, { zenith: '#5486c8', horizonSun: '#ffbe85', horizonAway: '#e3c6c9', fog: '#e8cfc8', sun: '#ffa860', hemiSky: '#d3d6e6', hemiGround: '#8a9a72' }, 1.7, 1.05, 0.14),
-  key(10, { zenith: '#6ea4dc', horizonSun: '#ffe2c0', horizonAway: '#dbe7ef', fog: '#dfe8ec', sun: '#ffd6a8', hemiSky: '#dfeaf6', hemiGround: '#97b07f' }, 2.3, 1.15, 0.16),
-  key(25, { zenith: '#64a3e4', horizonSun: '#e6f1f8', horizonAway: '#d4e8f5', fog: '#d6e9f5', sun: '#fff1de', hemiSky: '#e3f0fb', hemiGround: '#9cbf83' }, 2.7, 1.2, 0.17),
-  key(60, { zenith: '#5a9de6', horizonSun: '#dbedf9', horizonAway: '#cfe6f5', fog: '#cfe6f5', sun: '#fff8ef', hemiSky: '#e3f2ff', hemiGround: '#9cbf83' }, 2.9, 1.25, 0.18),
+  key(-18, { zenith: '#070c1d', horizonSun: '#18223f', horizonAway: '#121a33', fog: '#141c36', sun: '#ff7a45', hemiSky: '#7389cc', hemiGround: '#232a3b' }, 0, 1.05, 0.1),
+  key(-9, { zenith: '#0d1633', horizonSun: '#3a3560', horizonAway: '#1b2547', fog: '#1e2848', sun: '#ff7a45', hemiSky: '#7a8bc6', hemiGround: '#272d3e' }, 0, 1.05, 0.1),
+  key(-4, { zenith: '#1d2b5a', horizonSun: '#c4706a', horizonAway: '#4b4a7a', fog: '#56567f', sun: '#ff7a45', hemiSky: '#b4a3d6', hemiGround: '#4a4050' }, 0, 1.0, 0.08),
+  key(0, { zenith: '#35589a', horizonSun: '#ff9c6b', horizonAway: '#b392b5', fog: '#c6a2b3', sun: '#ff8c4d', hemiSky: '#ffc4a8', hemiGround: '#7d6a66' }, 1.9, 0.95, 0.06),
+  key(4, { zenith: '#5486c8', horizonSun: '#ffbe85', horizonAway: '#e3c6c9', fog: '#e8cfc8', sun: '#ffa860', hemiSky: '#ffd9c2', hemiGround: '#8f8f6e' }, 2.6, 0.92, 0.06),
+  key(10, { zenith: '#6ea4dc', horizonSun: '#ffe2c0', horizonAway: '#dbe7ef', fog: '#dfe8ec', sun: '#ffd6a8', hemiSky: '#e6ecf6', hemiGround: '#97ad7d' }, 3.0, 0.88, 0.06),
+  key(25, { zenith: '#64a3e4', horizonSun: '#e6f1f8', horizonAway: '#d4e8f5', fog: '#d6e9f5', sun: '#fff1de', hemiSky: '#e3f0fb', hemiGround: '#9cbf83' }, 3.2, 0.85, 0.06),
+  key(60, { zenith: '#5a9de6', horizonSun: '#dbedf9', horizonAway: '#cfe6f5', fog: '#cfe6f5', sun: '#fff8ef', hemiSky: '#e3f2ff', hemiGround: '#9cbf83' }, 3.3, 0.85, 0.06),
 ];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { areaViewPoints, type ViewPoint } from '../services/cameraViews';
+import type { LightingPreview } from '../services/solar';
 import type { CampusAreaId } from '../types/geography';
 import type { LineId } from '../types/transport';
 
@@ -31,6 +32,15 @@ interface AppState {
   panelTab: PanelTab;
   panelOpen: boolean;
   flyTo: FlyToRequest | null;
+  /** screen brightness (tone-mapping exposure), 0.5–1.5; never touches the clock */
+  brightness: number;
+  /** show the lighting of another time of today; buses and timetables keep the real time */
+  lightingPreview: LightingPreview | null;
+  /** stop the passive animations (clouds, birds, swaying trees, water); buses still move */
+  reducedMotion: boolean;
+  setBrightness: (b: number) => void;
+  setLightingPreview: (p: LightingPreview | null) => void;
+  setReducedMotion: (r: boolean) => void;
   setLanguage: (l: Language) => void;
   selectBuilding: (id: string | null) => void;
   hoverBuilding: (id: string | null) => void;
@@ -51,8 +61,39 @@ interface AppState {
 const initialLanguage: Language =
   typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 
+const stored = (key: string): string | null => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // private mode or storage disabled: the setting lasts for this visit only
+  }
+};
+const initialBrightness = Math.min(1.5, Math.max(0.5, Number(stored('wf-brightness')) || 1));
+const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const initialReduced = stored('wf-reduced-motion') === null ? prefersReduced : stored('wf-reduced-motion') === '1';
+
 let nonce = 0;
 export const useAppStore = create<AppState>((set) => ({
+  brightness: initialBrightness,
+  lightingPreview: null,
+  reducedMotion: initialReduced,
+  setBrightness: (brightness) => {
+    const b = Math.min(1.5, Math.max(0.5, brightness));
+    store('wf-brightness', String(b));
+    set({ brightness: b });
+  },
+  setLightingPreview: (lightingPreview) => set({ lightingPreview }),
+  setReducedMotion: (reducedMotion) => {
+    store('wf-reduced-motion', reducedMotion ? '1' : '0');
+    set({ reducedMotion });
+  },
   language: initialLanguage,
   selectedBuildingId: null,
   hoveredBuildingId: null,

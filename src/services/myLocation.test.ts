@@ -5,7 +5,7 @@ import { localToLatLon } from '../utils/coordinates';
 import type { XZ } from '../types/geography';
 import {
   arrowRelative, distanceToCampus, fixFrom, headingAlong, headingFromOrientation, lengthOf, MAX_CONNECTOR_M,
-  myLocationPlace, nearestPlace, parseDemoLocation, pointAlong, reachOf,
+  myLocationPlace, nearestPlace, parseDemoLocation, pointAlong, progressAlong, reachOf, routeDirection,
 } from './myLocation';
 import { planTrip } from './tripPlanner';
 import { campusEpoch } from './campusTime';
@@ -77,6 +77,25 @@ describe('my location', () => {
     // 10 m before the corner, looking 20 m ahead: towards the north-east
     expect(headingAlong([[0, -20], [0, -30], [40, -30]], [0, -20], 20)).toBeCloseTo(45, 6);
     expect(headingAlong([[0, -30], [40, -30]], [0, -30], 20)).toBeCloseTo(90, 6);
+  });
+
+  it('finds how far along the route you are, between plans', () => {
+    const line: XZ[] = [[0, 0], [0, -30], [40, -30]];
+    expect(progressAlong(line, [0, 0])).toBeCloseTo(0, 6);
+    expect(progressAlong(line, [2, -12])).toBeCloseTo(12, 6);
+    expect(progressAlong(line, [10, -33])).toBeCloseTo(40, 6);
+    expect(progressAlong(line, [99, -30])).toBeCloseTo(70, 6);
+  });
+
+  it('turns the navigation map along the path, not along the short way onto it', () => {
+    // 12 m south-east onto a path that runs north-east (as from the Teaching buildings to the library stop)
+    const route: XZ[] = [[0, 0], [8.5, 8.5], [58, -41]];
+    expect(headingAlong(route, [0, 0], 20)).toBeGreaterThan(90);
+    const d = routeDirection(route, [0, 0]);
+    expect(d).toBeGreaterThan(30);
+    expect(d).toBeLessThan(60);
+    // once on the path, straight along it
+    expect(routeDirection(route, [20, -3])).toBeCloseTo(45, 0);
   });
 
   it('turns the arrow by the phone heading', () => {

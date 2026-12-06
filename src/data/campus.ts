@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import { buildCampusBuildings } from '../services/campusBuildings';
-import { blendSamplers, createTerrainSampler } from '../services/terrain';
+import { blendSamplers, createTerrainSampler, flatsFor, withFlats, withRelief } from '../services/terrain';
 import { geography } from './geography';
 import { surroundings } from './geography/surroundings';
 
@@ -8,11 +8,15 @@ import { surroundings } from './geography/surroundings';
 export const campusTerrain = createTerrainSampler(geography.terrain, CONFIG.terrainExaggeration);
 /** Ground of the surroundings (D28), coarser, round the campus grid. */
 export const surroundTerrain = createTerrainSampler(surroundings.terrain, CONFIG.terrainExaggeration);
+/** The measured ground: the campus grid, handing over to the surroundings over its outer 90 m. */
+export const measuredTerrain = blendSamplers(campusTerrain, surroundTerrain, 90);
+/** sports pitches and the track are level (D35) */
+const levelled = withFlats(measuredTerrain, flatsFor(geography.areas.filter((a) => a.kind.startsWith('pitch:')).map((a) => a.polygon), measuredTerrain));
 /**
- * Shared, immutable campus data (built once at module load). The rendered ground: the campus grid,
- * handing over to the surroundings over its outer 90 m (no campus feature is that close to its edge).
+ * Shared, immutable campus data (built once at module load). The rendered ground: the measured
+ * ground, with the pitches levelled (D35) and the hills away from the campus drawn taller (D33).
  */
-export const terrain = blendSamplers(campusTerrain, surroundTerrain, 90);
+export const terrain = withRelief(levelled, surroundings.relief);
 export const campusBuildings = buildCampusBuildings(geography.buildings, geography.campusAreas);
 export const buildingById = new Map(campusBuildings.map((b) => [b.id, b]));
 

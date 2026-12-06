@@ -38,6 +38,16 @@ export function fixFrom(lat: number, lon: number, accuracyM: number, at: number,
  * ?loc=LAT,LON puts "my location" at that point, for demonstrations away from the campus; the
  * app labels it. Only points within about 10 km of the campus are accepted.
  */
+/**
+ * ?loc=bus:L2 makes "my location" ride along with a simulated bus of that line, to show the
+ * "on the bus" message without riding one (labelled as a demonstration).
+ */
+export function parseDemoBus(search: string): string | null {
+  const v = new URLSearchParams(search).get('loc');
+  const m = v?.match(/^\s*bus:\s*([A-Za-z0-9-]+)\s*$/);
+  return m ? m[1].toUpperCase().replace(/^L1-?SUPPORT$/, 'L1S') : null;
+}
+
 export function parseDemoLocation(search: string): { lat: number; lon: number } | null {
   const v = new URLSearchParams(search).get('loc');
   const m = v?.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -94,6 +104,41 @@ export function headingAlong(route: readonly XZ[], me: XZ, lookAheadM = 20): num
   const ahead = pointAlong(route, lookAheadM);
   if (Math.hypot(ahead[0] - me[0], ahead[1] - me[1]) < 1) return bearing(me, pointAlong(route, lookAheadM * 3));
   return bearing(me, ahead);
+}
+
+/** How far (m) along a polyline its nearest point to `p` lies. */
+export function progressAlong(points: readonly XZ[], p: XZ): number {
+  let best = Infinity;
+  let at = 0;
+  let walked = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, z0] = points[i - 1];
+    const dx = points[i][0] - x0;
+    const dz = points[i][1] - z0;
+    const L2 = dx * dx + dz * dz;
+    const L = Math.sqrt(L2);
+    const t = L2 > 0 ? Math.min(1, Math.max(0, ((p[0] - x0) * dx + (p[1] - z0) * dz) / L2)) : 0;
+    const d = Math.hypot(x0 + dx * t - p[0], z0 + dz * t - p[1]);
+    if (d < best - 1e-9) {
+      best = d;
+      at = walked + t * L;
+    }
+    walked += L;
+  }
+  return at;
+}
+
+/**
+ * Which way the route runs just ahead of `me` (compass bearing), for a heading-up map: along the
+ * route from `fromM` to `toM` beyond the nearest point on it, so a short way onto the path at the
+ * start does not turn the map away from the path itself.
+ */
+export function routeDirection(route: readonly XZ[], me: XZ, fromM = 8, toM = 35): number {
+  const s = progressAlong(route, me);
+  const a = pointAlong(route, s + fromM);
+  const b = pointAlong(route, s + toM);
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1) return headingAlong(route, me);
+  return bearing(a, b);
 }
 
 /** Rotation (degrees clockwise) of an "ahead" arrow on a phone facing `headingDeg`. */

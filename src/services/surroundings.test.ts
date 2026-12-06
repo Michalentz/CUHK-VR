@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { campusTerrain, surroundTerrain, terrain } from '../data/campus';
+import { campusTerrain, measuredTerrain, surroundTerrain, terrain } from '../data/campus';
 import { geography } from '../data/geography';
 import { surroundings } from '../data/geography/surroundings';
-import { pointInPolygon } from '../utils/geometry2d';
+import { distanceToPolygonEdge, pointInPolygon } from '../utils/geometry2d';
+import { reliefMask } from './terrain';
 import { createCoverSampler, fogOfWar, frontierR } from './surroundings';
 
 const g = geography.terrain;
@@ -10,24 +11,57 @@ const X1 = g.originX + (g.cols - 1) * g.stepX;
 const Z1 = g.originZ + (g.rows - 1) * g.stepZ;
 
 describe('surroundings (D28)', () => {
-  it('leave the campus ground exactly as it was', () => {
-    for (const b of geography.campusAreas.flatMap((a) => a.polygon)) {
-      expect(terrain.heightAt(b[0], b[1])).toBe(campusTerrain.heightAt(b[0], b[1]));
+  // the sports pitches are levelled (D35); everywhere else on the campus the ground is as measured
+  const pitches = geography.areas.filter((a) => a.kind.startsWith('pitch:')).map((a) => a.polygon);
+  const byPitch = (x: number, z: number) => pitches.some((p) => pointInPolygon(x, z, p) || distanceToPolygonEdge(x, z, p) < 12);
+
+  it('leave the campus ground exactly as it was (but for the levelled pitches)', () => {
+    let checked = 0;
+    for (const [x, z] of geography.campusAreas.flatMap((a) => a.polygon)) {
+      if (byPitch(x, z)) continue;
+      expect(terrain.heightAt(x, z)).toBe(campusTerrain.heightAt(x, z));
+      checked++;
     }
-    for (const r of geography.roads) for (const [x, z] of r.points) expect(terrain.heightAt(x, z)).toBe(campusTerrain.heightAt(x, z));
+    for (const r of geography.roads) {
+      for (const [x, z] of r.points) {
+        if (byPitch(x, z)) continue;
+        expect(terrain.heightAt(x, z)).toBe(campusTerrain.heightAt(x, z));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it('level the pitches, the track included', () => {
+    for (const p of pitches) {
+      const [x0, z0] = p[0];
+      const [x1, z1] = p[Math.floor(p.length / 2)];
+      const mid: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      if (!pointInPolygon(mid[0], mid[1], p)) continue;
+      expect(terrain.heightAt(mid[0], mid[1])).toBeCloseTo(terrain.heightAt((mid[0] + x0) / 2, (mid[1] + z0) / 2), 6);
+    }
   });
 
   it('hand over to the surroundings without a step', () => {
-    // across the campus grid edge, the ground changes smoothly
+    // across the campus grid edge, the measured ground changes smoothly
     for (let z = g.originZ + 100; z < Z1 - 100; z += 97) {
-      let prev = terrain.heightAt(X1 - 120, z);
+      let prev = measuredTerrain.heightAt(X1 - 120, z);
       for (let x = X1 - 120; x < X1 + 120; x += 5) {
-        const h = terrain.heightAt(x, z);
+        const h = measuredTerrain.heightAt(x, z);
         expect(Math.abs(h - prev)).toBeLessThan(3);
+        expect(Math.abs(terrain.heightAt(x, z) - terrain.heightAt(x - 5, z))).toBeLessThan(8); // and the drawn ground has no cliffs
         prev = h;
       }
-      expect(terrain.heightAt(X1 + 50, z)).toBe(surroundTerrain.heightAt(X1 + 50, z));
+      expect(measuredTerrain.heightAt(X1 + 50, z)).toBe(surroundTerrain.heightAt(X1 + 50, z));
     }
+  });
+
+  it('draw the hills taller away from the campus, never on it (D33)', () => {
+    // the hill between the Upper, Middle and Lower campuses, where the official map draws a mountain
+    expect(terrain.heightAt(140, -360)).toBeGreaterThan(1.8 * measuredTerrain.heightAt(140, -360));
+    for (const [x, z] of geography.campusAreas.flatMap((a) => a.polygon)) expect(reliefMask(surroundings.relief, x, z)).toBe(0);
+    for (const r of geography.roads) for (const [x, z] of r.points) expect(reliefMask(surroundings.relief, x, z)).toBe(0);
+    for (const b of geography.buildings) expect(reliefMask(surroundings.relief, b.centroid[0], b.centroid[1])).toBe(0);
   });
 
   it('come from the same elevation data as the campus', () => {

@@ -8,6 +8,7 @@ import { distanceToPolygonEdge, pointInPolygon, seededRandom } from '../../utils
 import { buildRibbons } from '../../utils/ribbon';
 import { env, envUniforms } from '../Environment/environment';
 import { offCampusColour } from './groundColour';
+import { TrackField } from './TrackField';
 import { asphaltTexture, grassTexture, pavingTexture, stripeTexture, waterNormalTexture } from '../Environment/textures';
 
 const TERRAIN_RES = 8; // metres between terrain vertices
@@ -105,6 +106,10 @@ export function roadMap(dashed: boolean) {
   return t;
 }
 
+/** The Track and Field Ground (sport=athletics or running) is drawn with its track (D35). */
+const isTrack = (kind: string) => /athletics|running/.test(kind);
+const TRACKS = geography.areas.filter((a) => isTrack(a.kind));
+
 /** Two-way 8 m roads (the main campus roads and University Drive) get a dashed centre line. */
 const isMajor = (r: { oneway: boolean; width: number }) => !r.oneway && r.width >= 8;
 
@@ -116,7 +121,7 @@ export function Ground() {
     const minorGeo = ribbonGeometry(geography.roads.filter((r) => !isMajor(r)).map(ribbon), CONFIG.roadLift);
     const pathGeo = ribbonGeometry(geography.paths.map(ribbon), CONFIG.pathLift);
     const areas = geography.areas
-      .filter((a) => a.kind !== 'sports_centre')
+      .filter((a) => a.kind !== 'sports_centre' && !isTrack(a.kind))
       .map((a) => ({
         key: a.osmId,
         kind: a.kind,
@@ -168,6 +173,7 @@ export function Ground() {
       <mesh geometry={minorGeo} material={mats.minor} receiveShadow />
       <mesh geometry={majorGeo} material={mats.major} receiveShadow />
       <mesh geometry={pathGeo} material={mats.path} receiveShadow />
+      {TRACKS.map((a) => <TrackField key={a.osmId} polygon={a.polygon} />)}
     </group>
   );
 }

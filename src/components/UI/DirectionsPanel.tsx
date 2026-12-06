@@ -10,6 +10,7 @@ import { TEMPLATES, towardsOf } from '../../services/busSimulation';
 import type { ViewPoint } from '../../services/cameraViews';
 import { campusClock, formatHM } from '../../services/campusTime';
 import { startLocating } from '../../services/deviceLocation';
+import { startNavigation } from '../../services/navigationMode';
 import { arrowRelative, distanceToCampus, headingAlong, lengthOf, MY_LOCATION_ID, nearestPlace, reachOf, type LocationFix } from '../../services/myLocation';
 import { searchPlaces, type Place } from '../../services/places';
 import type { BusOption, TripPlan } from '../../services/tripPlanner';
@@ -21,23 +22,23 @@ import type { WalkPath } from '../../types/navigation';
 import type { Platform } from '../../types/transport';
 import { LineBadge } from '../Transport/badges';
 
-const hm = (epoch: number) => formatHM(Math.floor(campusClock(epoch).minutes));
-const mins = (s: number) => Math.max(1, Math.round(s / 60));
+export const hm = (epoch: number) => formatHM(Math.floor(campusClock(epoch).minutes));
+export const mins = (s: number) => Math.max(1, Math.round(s / 60));
 
 export function placeName(p: Place, lang: Language): string {
   return lang === 'zh' ? p.nameZh ?? p.nameEn : p.nameEn;
 }
 /** The name of a route end: a place, or "my location". */
-function endName(id: string | null, t: Strings, lang: Language): string {
+export function endName(id: string | null, t: Strings, lang: Language): string {
   if (id === MY_LOCATION_ID) return t.myLocation;
   const p = id ? placeById.get(id) : undefined;
   return p ? placeName(p, lang) : '';
 }
-const platformName = (p: Platform, lang: Language) =>
+export const platformName = (p: Platform, lang: Language) =>
   lang === 'zh' ? p.nameZh ?? STOPS[p.stopId].nameZh : p.nameEn ?? STOPS[p.stopId].nameEn;
 
 /** Fly the camera to a few points of a route (a step, a stop). */
-function showPoints(pts: XZ[]) {
+export function showPoints(pts: XZ[]) {
   if (!pts.length) return;
   const vp = pts.map(([x, z]) => [x, terrain.heightAt(x, z), z] as ViewPoint);
   useAppStore.getState().requestFit(vp, { minDistance: 80 });
@@ -192,7 +193,7 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
   );
 }
 
-function stepText(s: WalkStep, t: Strings, lang: Language, destination: string): string {
+export function stepText(s: WalkStep, t: Strings, lang: Language, destination: string): string {
   const dist = t.distance(s.distanceM);
   const along = s.universityDrive && s.along !== 'crossing' && s.along !== 'steps' ? t.universityDrivePavement : t.alongLabel[s.along ?? 'path'];
   const name = s.name ? t.namedWay(lang === 'zh' ? s.name : s.nameEn ?? s.name) : '';
@@ -211,10 +212,10 @@ function stepText(s: WalkStep, t: Strings, lang: Language, destination: string):
   }
 }
 
-function TurnIcon({ step }: { step: WalkStep }) {
-  const cls = 'size-5 shrink-0 text-brand';
+export function TurnIcon({ step, className = 'size-5 shrink-0 text-brand' }: { step: WalkStep; className?: string }) {
+  const cls = className;
   if (step.kind === 'arrive') {
-    return <svg viewBox="0 0 24 24" className={`${cls} text-rose-600`} fill="currentColor" aria-hidden><path d="M12 2C8 2 5 5.1 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.9-3-7-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" /></svg>;
+    return <svg viewBox="0 0 24 24" className={cls.includes('text-white') ? cls : `${cls} text-rose-600`} fill="currentColor" aria-hidden><path d="M12 2C8 2 5 5.1 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.9-3-7-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" /></svg>;
   }
   if (step.kind === 'steps') {
     return <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M3 20h5v-5h5v-5h5V5h3" /></svg>;
@@ -421,6 +422,19 @@ export function DirectionsPanel() {
           )}
         </div>
       </div>
+
+      {toId && (plan?.walk || fromMe) && (
+        <div className="mx-3 mb-2">
+          <button
+            type="button"
+            onClick={startNavigation}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-800"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z" /></svg>
+            {t.navStartLong}
+          </button>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {fromMe && fix && offCampus && <OffCampus fix={fix} />}

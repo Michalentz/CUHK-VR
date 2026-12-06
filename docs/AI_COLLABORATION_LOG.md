@@ -321,3 +321,41 @@ How it was checked:
 Still open:
 - The official North, West, Old South and New South Gates are not yet matched to OSM gates (C15).
 - Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.
+
+### Prompt 14: the mountain, clouds, cars, turn-by-turn navigation and "on the bus"
+Verbatim, with how the AI read it: [prompts/14-mountain-clouds-cars-navigation.md](prompts/14-mountain-clouds-cars-navigation.md).
+
+- **The owner asked for:** a visible mountain where the official map draws one, in the empty land between the campus areas; scenery roads that join up properly; cloud over everything that is not road or mountain; cars passing now and then on the roads outside the campus; navigation "like in google maps" that follows your position; and the app saying when your position matches a bus. Three screenshots of the app at night showed the empty land and roads stopping short.
+- **While the AI worked, the owner added:** a switch to hide the bus route lines (on by default); the Research Complex stop moved in front of the building; the Zhang Ling Bin Building stop moved a bit closer to the building; a fuller description of the navigation ("the direction on top of the screen", "Any questions?"); a track and field ground; and "once you are done, continue with the navigation. Once that is done let me know".
+- **The AI's answer to "Any questions?"** was that nothing blocked the work, with the defaults it would use (listed in the prompt file). The owner did not change them.
+
+### Milestone 6 additions 2: mountain, clouds, cars, navigation, track (done by the AI)
+
+- **Route lines switch (D36).** "Route lines on the map" in the Shuttles panel, on by default. When it is off, a line picked in the panel is still drawn.
+- **Two stops moved (D31, D32).** Research Complex - University Sports Hall now stands at the middle of the Research Complex's frontage, about 100 m west; Zhang Ling Bin Building now stands opposite the wing nearest Teaching C, about 50 m south-west. Both platforms of each pair moved, and the bus paths were rebuilt.
+- **The mountain (D33).** No hill was invented. The measured hills are drawn up to 2.4 times taller above the campus base, starting 25 m from the campus and at full strength 250 m out, so the campus ground does not move. The hill in the empty land between the campus areas now rises about 237 m above the campus base instead of 99 m.
+- **Roads that join up (D33).** Scenery roads used to stop 12 m outside the campus outlines. They now reach the outline and carry on, up to 45 m along their own OSM way, to the campus road they meet. Bridges keep a deck and piers above the ground (and 6 m clear of a campus road below), roads into tunnels end at drawn tunnel mouths, and the named greenways and hill trail from OSM are drawn.
+- **The cloud (D33).** A sea of soft, drifting cloud covers the land round the campus, with clear lanes along the roads, a clearing round the campus, and the hills rising out of it. It is white by day and takes the colour of the haze at dusk and at night.
+- **Cars (D33).** Up to a few hundred small cars drive the scenery roads, on the right, through the tunnels and over the bridges, with headlights at night. They are worked out from the clock alone, like the buses, and are the same for every visitor. Nothing about them is measured. Reduced motion stops them.
+- **Turn-by-turn navigation (D34).** "Start navigation" in the Directions panel follows your position in a tilted view that turns with the route. The next instruction, its distance and what follows are across the top; the time, distance and arrival, Re-centre, a voice switch and Exit are along the bottom. A start chosen elsewhere is replaced by "My location" and comes back on Exit. Without a position it becomes a step-by-step preview with Back and Next, each step shown on the map. Spoken directions use the device's own voice and are off until switched on. The top bar, side panel and footer step aside while navigating.
+- **"On the bus" (D34).** Your position is compared with the simulated buses. Moving faster than a walk and staying with the same bus gives "You seem to be on Line N (simulated bus ID)", with the stop to get off at or the next stop, the note that it is matched with the simulation and not a real bus, and the simulation notice. The positions used for the speed stay in memory on the device. `?loc=bus:L2` demonstrates it by riding along with a simulated Line 2 bus; with `?loc=LAT,LON`, "Demo: walk the route" walks the route at about four times walking speed. Both are labelled.
+- **Track and field ground (D35).** The OSM sports ground next to the University Sports Hall is drawn as an 8-lane red running track with a grass infield and football pitch markings. The ground under every sports pitch is now level.
+
+Problems found by the AI's own checks and fixed:
+- **Scenery roads still stopped short at the Upper Campus north junction** after the first fix, because the cut still kept a 12 m margin round the campus. The margin was removed, and a cut road now carries on to the junction.
+- **Instanced meshes (the cars) did not fade into the haze at the edge**: the fade only knew plain meshes. It now handles instances too.
+- **A tunnel mouth's arch was turned the wrong way**, and **bridge decks were slow to build** (the ground below was sampled again for every point). Both fixed.
+- **Side-by-side courts were not flat**: a point on one court near the next took the next court's slope. Being on a court now always wins.
+- **The navigation view faced 60° away from the first step.** The route starts with a 13 m unmapped link heading south-east before the path turns north-east, and the view looked only 20 m ahead from you. It now turns to the route from 8 m to 35 m beyond your nearest point on it.
+- **The demonstration walk stood still**, and **the distance to the next turn did not count down** between re-plans (every 10 m). Both now count from your nearest point on the route.
+- **The step-by-step preview never appeared when location was refused.** The refusal had already taken "My location" off the route, so the check waiting for it never ran. It now runs on the refusal itself.
+- **The "on the bus" heading filled four lines on a phone.** It now reads "On the bus", with the sentence and the next stop below. The walking demonstration is no longer offered while riding along with a bus.
+
+How it was checked:
+- 173 unit tests, 13 of them new: cars come from the clock alone, the same every time, always moving forward, on decks over bridges and under the ground in tunnels; "on the bus" needs speed and the same bus twice, ignores waiting buses, lets go after three misses, and reads `?loc=bus:L2`; the hills are taller away from the campus and never on it; the pitches are level; and progress along a route and the navigation heading. The campus ground is unchanged except under the pitches. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes at 18:30: no console errors. Extra headless runs, all without console errors: the track from close up; navigation with a demonstration position, before and after 20 s of the demonstration walk (410 m left → 310 m, "In 10 m, turn right"), on a laptop and a phone; the preview with location refused (Step 2 of 4, Back and Next); and the ride-along on Line 2 ("On the bus … Next stop: College").
+
+Still open:
+- The owner has not said whether to push `milestone-6`; it is committed locally only.
+- Speech was not heard in the headless checks; it uses the device's own voices, which differ between phones.
+- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.

@@ -94,6 +94,25 @@ export interface CampusGeography {
 }
 
 /** Scenery round the campus (tools/build_surroundings.py, decision D28): never selectable or routable. */
+/** How much taller the hills are drawn, by distance from the campus (D33). */
+export interface ReliefGrid {
+  note: string;
+  /** heights above the campus base are multiplied by up to this */
+  factor: number;
+  nearM: number;
+  farM: number;
+  /** no extra height below lowM above the campus base, the full factor above highM (rendered metres) */
+  lowM: number;
+  highM: number;
+  step: number;
+  originX: number;
+  originZ: number;
+  cols: number;
+  rows: number;
+  /** one letter per cell, 0-9a-z = 0..1 in 35 steps; rows north to south */
+  mask: string[];
+}
+
 export interface SurroundingsData {
   meta: { generatedBy: string; generatedAt: string; scope: string; osmFile: string; osmTimestamp?: string; attribution: string[] };
   /** everything fades into cloud between `clear` and `fogged` (fractions of the radii) */
@@ -101,7 +120,20 @@ export interface SurroundingsData {
   terrain: TerrainGrid;
   /** land cover per cell: see `note` for the letters */
   cover: { note: string; originX: number; originZ: number; step: number; cols: number; rows: number; rows_: string[] };
-  roads: { osmId: string; highway: string; name: string | null; nameEn: string | null; width: number; bridge: boolean; points: XZ[] }[];
+  /** hills drawn taller away from the campus (D33); see services/terrain.ts withRelief */
+  relief: ReliefGrid;
+  roads: { osmId: string; highway: string; name: string | null; nameEn: string | null; width: number; bridge: boolean; oneway: boolean; points: XZ[] }[];
+  /** roads under the hills: not drawn, but they have portals and cars drive through them */
+  tunnels: { osmId: string; highway: string; name: string | null; width: number; oneway: boolean; points: XZ[] }[];
+  /** named greenways and the hill trail */
+  trails: { osmId: string; kind: 'greenway' | 'trail'; name: string | null; width: number; points: XZ[] }[];
+  /**
+   * Long routes for the passing cars: road pieces joined end to end. Each part is an index into
+   * `roads` (>= 0) or `tunnels` (-1 - index) and 1 if it is driven along its points, 0 against them.
+   */
+  traffic: { parts: [number, 0 | 1][]; width: number; twoWay: boolean; class: 'major' | 'minor' }[];
+  /** where cloudMask.png lies (row 0 at originZ, the north edge) */
+  clouds: { note: string; originX: number; originZ: number; width: number; depth: number; cols: number; rows: number };
   water: { osmId: string; name: string | null; polygon: XZ[] }[];
   rivers: { osmId: string; waterway: string; name: string | null; width: number; points: XZ[] }[];
 }

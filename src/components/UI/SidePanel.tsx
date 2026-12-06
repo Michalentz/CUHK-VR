@@ -21,7 +21,9 @@ export function SidePanel() {
     { id: 'shuttles', label: t.shuttles },
     { id: 'about', label: t.about },
   ];
+  const navigating = useAppStore((s) => s.navActive);
 
+  if (navigating) return null;
   if (!open) {
     return (
       <button

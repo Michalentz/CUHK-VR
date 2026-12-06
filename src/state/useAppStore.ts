@@ -8,6 +8,7 @@ import type { Place } from '../services/places';
 import { routeViewPoints } from '../services/routeView';
 import { planTrip, type TripPlan } from '../services/tripPlanner';
 import type { LightingPreview } from '../services/solar';
+import type { BusMatch } from '../services/onBus';
 import type { CampusAreaId } from '../types/geography';
 import type { LineId } from '../types/transport';
 
@@ -40,6 +41,8 @@ interface AppState {
   followBus: boolean;
   /** a line shown on its own on the map; the others are faded */
   highlightedLine: LineId | null;
+  /** the shuttle routes drawn on the roads (on by default; a line picked with "Show on map" still shows) */
+  showRouteLines: boolean;
   panelTab: PanelTab;
   panelOpen: boolean;
   flyTo: FlyToRequest | null;
@@ -57,6 +60,14 @@ interface AppState {
   /** the device's position; it never leaves the device (D30) */
   myStatus: LocStatus;
   myFix: LocationFix | null;
+  /** riding with a simulated bus, by position (services/onBus.ts, D34) */
+  onBus: BusMatch | null;
+  /** turn-by-turn navigation (D34): live from "my location", or a step-by-step preview without it */
+  navActive: boolean;
+  /** the step shown in the preview */
+  navStep: number;
+  /** spoken directions (the device's own speech, offline; off by default) */
+  navVoice: boolean;
   /** compass heading of the device (degrees from north), when it has a compass */
   myHeading: number | null;
   /** the camera keeps "my location" in view */
@@ -83,6 +94,9 @@ interface AppState {
   setFollowBus: (follow: boolean) => void;
   clearSelection: () => void;
   highlightLine: (id: LineId | null) => void;
+  setShowRouteLines: (on: boolean) => void;
+  setOnBus: (m: BusMatch | null) => void;
+  setNav: (patch: Partial<Pick<AppState, 'navActive' | 'navStep' | 'navVoice'>>) => void;
   setPanelTab: (t: PanelTab) => void;
   setPanelOpen: (open: boolean) => void;
   requestFlyTo: (target: ViewPoint, distance: number) => void;
@@ -154,6 +168,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     store('wf-reduced-motion', reducedMotion ? '1' : '0');
     set({ reducedMotion });
   },
+  onBus: null,
+  setOnBus: (onBus) => {
+    const was = get().onBus;
+    if (was?.vehicleId !== onBus?.vehicleId || (was === null) !== (onBus === null)) set({ onBus });
+  },
+  navActive: false,
+  navStep: 0,
+  navVoice: false,
+  setNav: (patch) => set(patch),
   myStatus: 'off',
   myFix: null,
   myHeading: null,
@@ -165,6 +188,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     set(myFix ? { myFix, myStatus: 'on' } : { myFix });
     const { routeFromId, routeToId, routePlan: had } = get();
     if (!myFix || (routeFromId !== MY_LOCATION_ID && routeToId !== MY_LOCATION_ID)) return;
+    // riding a bus: keep the plan (with its stop to get off at) until off the bus
+    if (get().onBus && had) return;
     const moved = lastPlanned ? Math.hypot(myFix.xz[0] - lastPlanned.xz[0], myFix.xz[1] - lastPlanned.xz[1]) : Infinity;
     const waited = lastPlanned ? myFix.at - lastPlanned.at : Infinity;
     if (had && (moved < REPLAN_MOVE_M || waited < REPLAN_MIN_S * 1000)) return;
@@ -219,6 +244,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedBusId: null,
   followBus: false,
   highlightedLine: null,
+  showRouteLines: true,
+  setShowRouteLines: (showRouteLines) => set({ showRouteLines }),
   panelTab: 'buildings',
   // open beside the map on laptops and landscape tablets; closed where it would cover the map
   panelOpen: typeof window !== 'undefined' ? window.innerWidth >= 768 && window.innerWidth > window.innerHeight : true,

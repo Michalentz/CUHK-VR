@@ -18,6 +18,9 @@ export function TopBar() {
   const setLanguage = useAppStore((s) => s.setLanguage);
   const requestArea = useAppStore((s) => s.requestArea);
   const requestNorth = useAppStore((s) => s.requestNorth);
+  // navigation has its own banner across the top
+  const navigating = useAppStore((s) => s.navActive);
+  if (navigating) return null;
 
   return (
     <header

@@ -1,18 +1,23 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { terrain } from '../../data/campus';
-import { geography } from '../../data/geography';
 import { surroundings } from '../../data/geography/surroundings';
 import { appNow } from '../../services/appClock';
 import { smoothstep } from '../../services/skyPalette';
+import { deckHeights, TRAFFIC_STEP_M } from '../../services/traffic';
 import { useAppStore } from '../../state/useAppStore';
-import { seededRandom } from '../../utils/geometry2d';
+import type { XZ } from '../../types/geography';
+import { densify, seededRandom } from '../../utils/geometry2d';
+import { buildRibbons } from '../../utils/ribbon';
 import { env, envUniforms } from '../Environment/environment';
 import { withFogOfWar } from '../Environment/fogOfWar';
 import { grassTexture, waterNormalTexture } from '../Environment/textures';
+import { CloudSea } from './CloudSea';
 import { areaGeometry, ribbonGeometry, worldUv } from './Ground';
 import { offCampusColour } from './groundColour';
+import { insideInner, overCampusRoad, SCENERY_ROAD_LIFT, sceneryLift } from './sceneryLift';
 
 /** metres between vertices of the surroundings ground */
 const RES = 30;
@@ -21,12 +26,13 @@ const GRASS_TILE_M = 24;
 const OVERLAP_M = 60;
 const SINK_M = 2;
 const MAJOR = /^(motorway|trunk|primary|secondary)/;
+/** bridge sides hang this far under the deck; piers stand where the deck is this high or more */
+const DECK_DEPTH_M = 1.4;
+const PIER_MIN_M = 3;
+const PIER_EVERY_M = 32;
 
-const inner = geography.terrain;
-const IX0 = inner.originX, IZ0 = inner.originZ;
-const IX1 = inner.originX + (inner.cols - 1) * inner.stepX, IZ1 = inner.originZ + (inner.rows - 1) * inner.stepZ;
-/** distance inside the campus grid's rectangle (negative outside) */
-const insideInner = (x: number, z: number) => Math.min(x - IX0, IX1 - x, z - IZ0, IZ1 - z);
+/** the rendered ground under the scenery: the terrain plus the extra lift away from the campus grid */
+const sceneryHeight = (x: number, z: number) => terrain.heightAt(x, z) + sceneryLift(x, z);
 
 function useOuterGround() {
   return useMemo(() => {
@@ -74,18 +80,127 @@ function useOuterGround() {
   }, []);
 }
 
+function draped(lines: { points: XZ[]; width: number }[], lift: number) {
+  const { positions, uvs, indices } = buildRibbons(lines, sceneryHeight, lift, TRAFFIC_STEP_M);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Bridges: a deck on a straight line between the ends (services/traffic.ts deckHeights, which the
+ * cars use too), with sides and, where it stands high, piers.
+ */
+function bridgeGeometry(bridges: { points: XZ[]; width: number }[]) {
+  const deck: number[] = [], deckIdx: number[] = [];
+  const parts: THREE.BufferGeometry[] = [];
+  const side: number[] = [], sideIdx: number[] = [];
+  for (const b of bridges) {
+    const pts = densify(b.points, TRAFFIC_STEP_M);
+    if (pts.length < 2) continue;
+    const hs = deckHeights(pts, sceneryHeight, overCampusRoad).map((h) => h + SCENERY_ROAD_LIFT);
+    const half = b.width / 2;
+    const base = deck.length / 3;
+    const sbase = side.length / 3;
+    let along = 0;
+    pts.forEach(([x, z], i) => {
+      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+      const tl = Math.hypot(next[0] - prev[0], next[1] - prev[1]) || 1;
+      const nx = (-(next[1] - prev[1]) / tl) * half, nz = ((next[0] - prev[0]) / tl) * half;
+      const y = hs[i];
+      deck.push(x + nx, y, z + nz, x - nx, y, z - nz);
+      side.push(x + nx, y, z + nz, x + nx, y - DECK_DEPTH_M, z + nz, x - nx, y, z - nz, x - nx, y - DECK_DEPTH_M, z - nz);
+      if (i > 0) {
+        const a = base + (i - 1) * 2, c = base + i * 2;
+        deckIdx.push(a, a + 1, c, a + 1, c + 1, c);
+        const sa = sbase + (i - 1) * 4, sc = sbase + i * 4;
+        sideIdx.push(sa, sa + 1, sc, sa + 1, sc + 1, sc, sa + 2, sc + 2, sa + 3, sa + 3, sc + 2, sc + 3);
+        along += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+      }
+      const ground = terrain.heightAt(x, z);
+      const tall = y - DECK_DEPTH_M - ground;
+      if (i > 0 && i < pts.length - 1 && tall > PIER_MIN_M && Math.floor(along / PIER_EVERY_M) !== Math.floor((along - TRAFFIC_STEP_M) / PIER_EVERY_M)) {
+        const pier = new THREE.BoxGeometry(1.8, tall + 1, Math.max(2, b.width * 0.55));
+        pier.rotateY(Math.atan2(-(next[1] - prev[1]), next[0] - prev[0]));
+        pier.translate(x, ground - 1 + (tall + 1) / 2, z);
+        parts.push(pier.toNonIndexed());
+      }
+    });
+  }
+  const top = new THREE.BufferGeometry();
+  top.setAttribute('position', new THREE.Float32BufferAttribute(deck, 3));
+  top.setIndex(deckIdx);
+  top.computeVertexNormals();
+  const sides = new THREE.BufferGeometry();
+  sides.setAttribute('position', new THREE.Float32BufferAttribute(side, 3));
+  sides.setIndex(sideIdx);
+  const sidesFlat = sides.toNonIndexed();
+  for (const p of parts) p.deleteAttribute('uv');
+  const concrete = mergeGeometries([sidesFlat, ...parts.map((p) => { p.deleteAttribute('normal'); return p; })]) ?? sidesFlat;
+  concrete.computeVertexNormals();
+  return { top, concrete };
+}
+
+/** A concrete headwall with a dark arched mouth at each end of a tunnel, facing out of the hill. */
+function portalGeometry(tunnels: { points: XZ[]; width: number }[]) {
+  const parts: THREE.BufferGeometry[] = [];
+  const tint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
+    const flat = g.toNonIndexed();
+    flat.deleteAttribute('uv');
+    const c = new Float32Array(flat.attributes.position.count * 3);
+    for (let i = 0; i < c.length; i += 3) c.set(rgb, i);
+    flat.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return flat;
+  };
+  for (const t of tunnels) {
+    if (t.points.length < 2) continue;
+    for (const end of [0, t.points.length - 1]) {
+      const p = t.points[end];
+      const q = t.points[end === 0 ? 1 : t.points.length - 2];
+      const w = t.width + 1.5;
+      const rise = 4.5;
+      // local frame: +x into the hill, z across the road
+      const wall = new THREE.BoxGeometry(1.4, rise + w / 2 + 3, w + 7).translate(0.7, (rise + w / 2 + 3) / 2, 0);
+      const mouth = new THREE.BoxGeometry(0.3, rise, w).translate(-0.1, rise / 2, 0);
+      const arch = new THREE.CylinderGeometry(w / 2, w / 2, 0.3, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(-0.1, rise, 0);
+      const g = mergeGeometries([tint(wall, [0.8, 0.78, 0.74]), tint(mouth, [0.09, 0.1, 0.12]), tint(arch, [0.09, 0.1, 0.12])])!;
+      g.rotateY(Math.atan2(-(q[1] - p[1]), q[0] - p[0]));
+      g.translate(p[0], sceneryHeight(p[0], p[1]) - 0.4, p[1]);
+      parts.push(g);
+    }
+  }
+  const g = parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry();
+  g.computeVertexNormals();
+  return g;
+}
+
 /**
  * Scenery round the campus (D28): the hills from SRTM, the roads, rivers and lakes from OSM, all
  * fading into cloud at the frontier. Never selectable; no buildings are drawn outside the campus.
+ * Prompt 14 (D33): bridges, tunnel portals, greenways and the hill trail, and a sea of cloud over
+ * everything that is not road, campus or hill.
  */
 export function Surroundings() {
   const ground = useOuterGround();
-  const { majorGeo, minorGeo, riverGeo, lakes } = useMemo(() => {
-    const roads = surroundings.roads.map((r) => ({ points: r.points, width: r.width, major: MAJOR.test(r.highway) }));
+  const geo = useMemo(() => {
+    const drawn = surroundings.roads.filter((r) => !r.bridge);
+    const bridges = surroundings.roads.filter((r) => r.bridge);
+    const major = (r: { highway: string }) => MAJOR.test(r.highway);
+    const majorBridges = bridgeGeometry(bridges.filter(major));
+    const minorBridges = bridgeGeometry(bridges.filter((r) => !major(r)));
     return {
-      majorGeo: ribbonGeometry(roads.filter((r) => r.major), 0.6, 10),
-      minorGeo: ribbonGeometry(roads.filter((r) => !r.major), 0.5, 10),
-      riverGeo: ribbonGeometry(surroundings.rivers, 0.45, 10),
+      major: draped(drawn.filter(major), SCENERY_ROAD_LIFT + 0.02),
+      minor: draped(drawn.filter((r) => !major(r)), SCENERY_ROAD_LIFT),
+      majorDeck: majorBridges.top,
+      minorDeck: minorBridges.top,
+      concrete: mergeGeometries([majorBridges.concrete, minorBridges.concrete]) ?? majorBridges.concrete,
+      portals: portalGeometry(surroundings.tunnels),
+      greenways: draped(surroundings.trails.filter((t) => t.kind === 'greenway'), SCENERY_ROAD_LIFT + 0.03),
+      trails: draped(surroundings.trails.filter((t) => t.kind === 'trail'), SCENERY_ROAD_LIFT + 0.05),
+      rivers: ribbonGeometry(surroundings.rivers, 0.45, 10),
       lakes: surroundings.water.map((w) => ({ key: w.osmId, geo: areaGeometry(w.polygon, 0.55, 30) })),
     };
   }, []);
@@ -100,6 +215,13 @@ export function Surroundings() {
       // plain, light roads: the campus roads, with their markings, stay the ones that stand out
       major: withFogOfWar(new THREE.MeshStandardMaterial({ ...flat, color: '#b4b8c1', roughness: 0.95, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
       minor: withFogOfWar(new THREE.MeshStandardMaterial({ ...flat, color: '#c3c6cd', roughness: 0.95, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+      deckMajor: withFogOfWar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: '#b4b8c1', roughness: 0.95 })),
+      deckMinor: withFogOfWar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: '#c3c6cd', roughness: 0.95 })),
+      concrete: withFogOfWar(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: '#d6d2ca', roughness: 0.9 })),
+      portal: withFogOfWar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
+      // Shenzhen's greenways are mostly red-surfaced; the trail is an earth path
+      greenway: withFogOfWar(new THREE.MeshStandardMaterial({ ...flat, color: '#c98b70', roughness: 0.95, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })),
+      trail: withFogOfWar(new THREE.MeshStandardMaterial({ ...flat, color: '#dccb9f', roughness: 1, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })),
       water: withFogOfWar(new THREE.MeshStandardMaterial({
         ...flat, color: '#6db7de', roughness: 0.15, metalness: 0.05, normalMap: water, normalScale: new THREE.Vector2(0.4, 0.4),
         emissive: new THREE.Color('#000000'), polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -116,10 +238,17 @@ export function Surroundings() {
   return (
     <group name="surroundings">
       <mesh geometry={ground} material={mats.ground} renderOrder={-2} />
-      {lakes.map((l) => <mesh key={l.key} geometry={l.geo} material={mats.water} />)}
-      <mesh geometry={riverGeo} material={mats.water} />
-      <mesh geometry={minorGeo} material={mats.minor} />
-      <mesh geometry={majorGeo} material={mats.major} />
+      {geo.lakes.map((l) => <mesh key={l.key} geometry={l.geo} material={mats.water} />)}
+      <mesh geometry={geo.rivers} material={mats.water} />
+      <mesh geometry={geo.trails} material={mats.trail} />
+      <mesh geometry={geo.greenways} material={mats.greenway} />
+      <mesh geometry={geo.minor} material={mats.minor} />
+      <mesh geometry={geo.major} material={mats.major} />
+      <mesh geometry={geo.minorDeck} material={mats.deckMinor} />
+      <mesh geometry={geo.majorDeck} material={mats.deckMajor} />
+      <mesh geometry={geo.concrete} material={mats.concrete} />
+      <mesh geometry={geo.portals} material={mats.portal} />
+      <CloudSea />
       <FrontierClouds />
     </group>
   );

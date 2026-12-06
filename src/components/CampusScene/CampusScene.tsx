@@ -14,6 +14,7 @@ import { StreetLights } from '../Environment/StreetLights';
 import { Trees } from '../Environment/Trees';
 import { Buses } from '../Transport/Buses';
 import { RouteLines } from '../Transport/RouteLines';
+import { Traffic } from './Traffic';
 import { StopMarkers } from '../Transport/StopMarkers';
 import { CameraRig } from './CameraRig';
 import { Ground } from './Ground';
@@ -91,6 +92,7 @@ export function CampusScene() {
         <Birds />
         <RouteLines />
         <AfterFirstFrame>
+          <Traffic />
           <StopMarkers />
           <Buses />
           <BuildingLabels />

@@ -8,6 +8,7 @@ import { terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
 import { bestOverview, fovFor, frameView, type Insets, type Viewport } from '../../services/cameraFit';
 import { areaViewPoints } from '../../services/cameraViews';
+import { navCamera } from '../../services/navigationMode';
 import { useAppStore, type FlyToRequest } from '../../state/useAppStore';
 import { busTracker } from '../Transport/busTracker';
 
@@ -20,6 +21,11 @@ const { minX, maxX, minZ, maxZ } = geography.bounds;
 const PANEL_COVER_PX = 356;
 const MD_PX = 768;
 const FLIGHT_MS = 1300;
+/** navigation view: tilted like a phone's map app, close enough to read the paths */
+const NAV_PHI = 0.92;
+const NAV_DISTANCE = 240;
+/** the position sits below the middle of the screen, so more of the way ahead shows */
+const NAV_AHEAD_M = 45;
 
 interface Flight { fromT: THREE.Vector3; toT: THREE.Vector3; from: THREE.Spherical; to: THREE.Spherical; start: number }
 
@@ -212,8 +218,29 @@ export function CameraRig() {
         c.update();
       }
     }
+    // navigation: follow "my location" heading-up (the route ahead points up the screen), tilted
+    if (st.navActive && st.followMe && st.myFix && !flight.current) {
+      const [mx, mz] = st.myFix.xz;
+      const b = navCamera.bearing;
+      const rad = THREE.MathUtils.degToRad(b ?? 0);
+      const ahead = b === null ? 0 : NAV_AHEAD_M;
+      aim.set(mx + Math.sin(rad) * ahead, terrain.heightAt(mx, mz), mz - Math.cos(rad) * ahead);
+      const k = Math.min(1, dt * 2.5);
+      c.target.lerp(aim, k);
+      sph.setFromVector3(offset.copy(camera.position).sub(c.target));
+      if (b !== null) {
+        // looking along bearing b means the camera sits behind, at theta = -b
+        const want = -rad;
+        const d = Math.atan2(Math.sin(want - sph.theta), Math.cos(want - sph.theta));
+        sph.theta += d * k;
+      }
+      sph.phi += (NAV_PHI - sph.phi) * k;
+      sph.radius += (NAV_DISTANCE - sph.radius) * k;
+      camera.position.copy(c.target).add(offset.setFromSpherical(sph));
+      c.update();
+    }
     // follow "my location": the target glides to it; moving the map stops following
-    if (st.followMe && st.myFix && !flight.current) {
+    if (!st.navActive && st.followMe && st.myFix && !flight.current) {
       const [mx, mz] = st.myFix.xz;
       aim.set(mx, terrain.heightAt(mx, mz), mz);
       if (c.target.distanceToSquared(aim) > 0.01) {

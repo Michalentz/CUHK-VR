@@ -16,13 +16,13 @@ export const fogOfWarUniforms = {
   uFowColour: { value: env.fog },
 };
 
-/** Patch a built-in material so it fades into the frontier haze. Not for instanced meshes. */
+/** Patch a built-in material so it fades into the frontier haze (instanced meshes too). */
 export function withFogOfWar<T extends THREE.Material>(m: T): T {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, fogOfWarUniforms);
     s.vertexShader = 'varying vec2 vFowXZ;\n' + s.vertexShader.replace(
       '#include <project_vertex>',
-      '#include <project_vertex>\n  vFowXZ = (modelMatrix * vec4(transformed, 1.0)).xz;',
+      '#include <project_vertex>\n#ifdef USE_INSTANCING\n  vFowXZ = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;\n#else\n  vFowXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n#endif',
     );
     s.fragmentShader =
       'uniform vec2 uFowCentre;\nuniform vec2 uFowRadii;\nuniform vec2 uFowRange;\nuniform vec3 uFowColour;\nvarying vec2 vFowXZ;\n' +

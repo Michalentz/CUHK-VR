@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LINES } from '../../data/transport/routes';
 import { useT } from '../../i18n/strings';
 import { showMe, startLocating, stopLocating } from '../../services/deviceLocation';
 import { useAppStore } from '../../state/useAppStore';
@@ -52,6 +53,8 @@ export function LocationNotice() {
   const status = useAppStore((s) => s.myStatus);
   const demo = useAppStore((s) => Boolean(s.myFix?.demo));
   const setStatus = useAppStore((s) => s.setMyStatus);
+  const onBus = useAppStore((s) => s.onBus);
+  const lang = useAppStore((s) => s.language);
   const [shownOn, setShownOn] = useState(false);
 
   // when the position arrives, show the privacy line for a few seconds
@@ -70,6 +73,12 @@ export function LocationNotice() {
   else if (status === 'unavailable') { text = t.locUnavailable; warn = true; }
   else if (status === 'error') { text = t.locError; warn = true; }
   else if (status === 'on' && shownOn) text = demo ? t.demoLocation : t.locPrivacy;
+  // riding with a simulated bus (D34): said whenever it is so, with what it rests on
+  if (onBus) {
+    const line = LINES[onBus.lineId];
+    text = `${t.onBus(lang === 'zh' ? line.nameZh : line.nameEn, onBus.vehicleId)} ${t.onBusNote} ${t.simulationNotice}${demo ? ` ${t.demoLocation}` : ''}`;
+    warn = false;
+  }
   if (!text) return null;
 
   return (

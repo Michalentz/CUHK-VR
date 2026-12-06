@@ -70,7 +70,9 @@ function cached(graph: WalkGraph, key: string, make: () => Access[]): Access[] {
   return v;
 }
 
-export const accessesOf = (graph: WalkGraph, place: Place) => cached(graph, place.id, () => placeAccesses(graph, place));
+/** "My location" moves, so its accesses are worked out afresh each time. */
+export const accessesOf = (graph: WalkGraph, place: Place) =>
+  place.kind === 'me' ? placeAccesses(graph, place) : cached(graph, place.id, () => placeAccesses(graph, place));
 const accessesOfPlatform = (graph: WalkGraph, p: Platform) => cached(graph, `p:${p.id}`, () => platformAccesses(graph, p));
 
 /** The bus lane between two calls of a trip, for drawing. */

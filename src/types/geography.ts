@@ -92,3 +92,16 @@ export interface CampusGeography {
   gates: GateFeature[];
   terrain: TerrainGrid;
 }
+
+/** Scenery round the campus (tools/build_surroundings.py, decision D28): never selectable or routable. */
+export interface SurroundingsData {
+  meta: { generatedBy: string; generatedAt: string; scope: string; osmFile: string; osmTimestamp?: string; attribution: string[] };
+  /** everything fades into cloud between `clear` and `fogged` (fractions of the radii) */
+  frontier: { centre: XZ; radii: [number, number]; clear: number; fogged: number };
+  terrain: TerrainGrid;
+  /** land cover per cell: see `note` for the letters */
+  cover: { note: string; originX: number; originZ: number; step: number; cols: number; rows: number; rows_: string[] };
+  roads: { osmId: string; highway: string; name: string | null; nameEn: string | null; width: number; bridge: boolean; points: XZ[] }[];
+  water: { osmId: string; name: string | null; polygon: XZ[] }[];
+  rivers: { osmId: string; waterway: string; name: string | null; width: number; points: XZ[] }[];
+}

@@ -69,9 +69,24 @@ describe('walking speed', () => {
 });
 
 describe('places', () => {
+  it('put the East Gate on the road between Liwen Hall and the Teaching Complex (owner, D29)', () => {
+    const gate = placeById.get('g:node/6861210166')!;
+    expect(gate.nameEn).toBe('East Gate');
+    expect(gate.nameZh).toBe('东门');
+    expect(gate.area).toBe('lower');
+    const liwen = placeById.get('b:liwen-hall')!;
+    const tx = placeById.get('b:teaching-complex')!;
+    // east of both buildings' centres, and between them north to south
+    expect(gate.anchor[0]).toBeGreaterThan(Math.max(liwen.anchor[0], tx.anchor[0]));
+    expect(gate.anchor[1]).toBeGreaterThan(liwen.anchor[1]);
+    expect(gate.anchor[1]).toBeLessThan(tx.anchor[1]);
+    expect(searchPlaces(PLACES, 'east gate')[0].id).toBe(gate.id);
+    expect(searchPlaces(PLACES, '东门')[0].id).toBe(gate.id);
+  });
+
   it('include the named buildings, the ten stops and the named gates', () => {
     expect(PLACES.filter((p) => p.kind === 'stop')).toHaveLength(10);
-    expect(PLACES.filter((p) => p.kind === 'gate').map((p) => p.nameEn).sort()).toEqual(['North Gate', 'South Gate']);
+    expect(PLACES.filter((p) => p.kind === 'gate').map((p) => p.nameEn).sort()).toEqual(['East Gate', 'School of Music North Gate', 'School of Music South Gate']);
     expect(PLACES.some((p) => p.id === 'b:university-library')).toBe(true);
   });
 

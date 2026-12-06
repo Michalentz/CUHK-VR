@@ -10,8 +10,8 @@ Semi-cartoon 3D digital twin of the CUHK-Shenzhen campus with simulated shuttle 
 - `npm run build`: `tsc --noEmit && vite build`. There is no lint script.
 - `npx vite preview --port 4173 --strictPort`: serves `dist/`.
 - `node tools/screenshot.mjs [url] [outDir]`: headless smoke test at laptop, iPad and phone sizes; fails on console errors. It uses Edge by default. Where Edge is missing (cloud machines), run `npx playwright install chromium` and set `BROWSER_CHANNEL=bundled`.
-- `python tools/build_geography.py`, `tools/build_routes.py`, `tools/build_walk_network.py` (in that order): regenerate the 3D map, the bus paths and the walking network from the raw extracts in `data-raw/`.
-- `?at=YYYY-MM-DDTHH:MM` on the URL starts the app clock at that campus time (demo clock; the app labels it).
+- `python tools/build_geography.py`, `tools/build_routes.py`, `tools/build_walk_network.py`, `tools/build_surroundings.py` (in that order): regenerate the 3D map, the bus paths, the walking network and the scenery round the campus from the raw extracts in `data-raw/`.
+- `?at=YYYY-MM-DDTHH:MM` on the URL starts the app clock at that campus time (demo clock; the app labels it). `?loc=LAT,LON` sets a demo "my location" (also labelled).
 
 ## Stack
 
@@ -20,7 +20,8 @@ React 19, TypeScript, Vite 8, Tailwind 4, three 0.187, @react-three/fiber 9, dre
 ## Rules that must not be broken
 
 - **Never invent transport data.** No made-up routes, stops, schedules or journey times. Record any conflict between sources in `docs/SOURCE_AUDIT.md` (C-numbers) and record decisions there too (D-numbers). Line 3 must never be omitted. Line 1A stays a separate, provisional record. Simulation IDs (L1-SIM-01) are never fleet numbers.
-- **Campus only.** Model nothing outside the campus outlines, except the University Drive road the buses use.
+- **Campus only, plus scenery.** Model nothing outside the campus outlines except the University Drive road the buses use and the scenery the owner asked for (SOURCE_AUDIT D28): hills, roads, water and land cover from SRTM and OSM, fading into cloud. Scenery is never selectable, searchable or routable, and no off-campus buildings are drawn.
+- **My location stays on the device.** The position and compass start only on a tap and are never stored or sent anywhere (D30).
 - **Buses run from the clock alone.** The simulation is deterministic, evaluated in Asia/Shanghai, and independent of the UI. Show this notice verbatim wherever buses are shown: "Bus positions are simulated using published schedules and estimated journey durations. They are not live GPS locations."
 - **Holidays and make-up working days** come from `src/data/transport/serviceCalendar.ts`.
 - **AI assistant (Milestone 7) is offline and deterministic by default.** Any API key stays server-side, never in the client bundle or in git.

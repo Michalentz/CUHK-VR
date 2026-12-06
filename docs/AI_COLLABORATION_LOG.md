@@ -292,3 +292,32 @@ Still open:
 - Part 17's "Saved locations" and the "Campus simulation" status panel aren't built yet.
 - Lifts and indoor routes (for example the Minerva College lift) are not in OSM, so walks never use them.
 - Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
+
+### Prompt 13: my location, the scenery round the campus, and the East Gate
+Verbatim, with how the AI read it: [prompts/13-location-scenery-east-gate.md](prompts/13-location-scenery-east-gate.md).
+
+- **The owner asked for three things:** a location feature that knows where you are and points you to your destination; the terrain round the campus, "like the mountains and other roads", running into cloud where the information runs out; and the East Gate, "in between liwen hall and the conference complex but it is closer to the road". The owner linked the official campus map page.
+- **Midway, the owner wrote** "immediately continue once credits are back" / "continue, also update me on the progress". The AI kept going and posted short progress notes.
+
+### Milestone 6 additions: my location, scenery, East Gate (done by the AI)
+
+- **East Gate (D29).** The official map draws 东门 East Gate on the road east of Liwen Hall. OpenStreetMap has an unnamed gate at exactly that spot (wheelchair-accessible, on the campus edge by the road), so the AI named it in a new gate catalogue (`src/data/gates.ts`). It is a dark label on the map and a place in the directions search, in English and Chinese. The owner wrote "conference complex" where the official map shows Teaching Complex D next to the gate; that is recorded, not changed.
+- **Two other gates renamed (C15).** OSM calls two School of Music gates "North Gate" and "South Gate", but the official map's North Gate is on the Upper Campus. They are now "School of Music North Gate / South Gate", so a search for the North Gate cannot send anyone to the wrong campus.
+- **Scenery round the campus (D28).** New SRTM elevation every 75 m and a wider OpenStreetMap extract (roads, rivers, lakes, land use) about 3 km round the campus. `tools/build_surroundings.py` turns them into hills coloured by land use, plain grey roads, lakes and rivers. Everything fades into the sky's haze from about 1.6 km out, and a slow ring of low cloud marks the edge, like an unexplored part of a game map. Nothing outside the campus is selectable or routable, and no off-campus buildings are drawn. The campus ground is unchanged: the new terrain takes over only beyond the campus grid's edge, and a test checks that no campus height moved. The hills keep the campus's 1.15 exaggeration, so they are close to their real size rather than dramatic.
+- **My location (D30).** A location button in the top bar (on phones, at the end of the area row). The first tap asks the browser for the position (and, on iPhones, for the compass), shows a blue dot with the accuracy as a pale circle, and keeps it in view; a beam shows which way the phone faces. "My location" is the first choice in the From and To fields, and with the position known, choosing just a destination starts from it. A guidance card shows a big arrow (by the phone's compass when it has one, otherwise matching the map on screen), the next instruction and what follows, and the distance and time left. The route is planned again after every 10 m. More than 250 m from every mapped path there is no walking route; the app gives the straight-line distance and direction to the nearest gate, says that it is a straight line, and offers directions from that gate. The position never leaves the device; the app says so when location starts and in the About panel. `?loc=LAT,LON` sets a labelled demonstration position.
+
+Problems found by the AI's own checks and fixed:
+- **The compass never turned (an older bug, from Milestone 2).** It compared the heading with a starting value of "not a number", and every such comparison is false, so the needle always showed north up, even on phones, where the first view is turned 110° to fit the screen. Found because the new arrow pointed the wrong way in a phone screenshot. Fixed; the compass and the arrow now follow the map.
+- **The green "A" pin covered the blue dot** when a route started at "my location". The dot now marks the start on its own.
+- **The location button crowded the phone's top bar**, cutting the app name to "CUH…". On phones it moved to the end of the area row.
+- **East Gate counted as part of no campus area**, because it stands on the outline itself. Places on an outline now take the nearest area within 30 m.
+- **The view could not reach a position off campus**: it was held within 250 m of the campus. It may now roam 700 m out, into the scenery but not into the cloud.
+- **The first scenery colours were dark and olive** and competed with the campus; they were lightened, and the off-campus roads made plain grey.
+
+How it was checked:
+- 160 unit tests, 17 of them new: positions convert to the campus frame; the demo link accepts only points near the campus; a route from "my location" starts where the walker is and gets shorter as they walk towards the destination; far away there is no route, only the nearest gate (East Gate from the north-east); the arrow and compass maths; the campus ground is unchanged and meets the scenery without a step; the two elevation grids agree; no scenery road or river crosses the campus; every scenery road carries its OSM id; nothing over the campus is clouded; East Gate sits east of Liwen Hall and the Teaching Complex and between them north to south, and is found by "east gate" and "东门". `npm run build` passes.
+- The smoke script now also grants a simulated GPS position on the Lower Campus, taps the location button, picks a destination and checks that the route starts at "My location": no console errors at laptop, iPad and phone sizes. Extra screenshots: walking 40 m with the route re-planned, a demonstration position 1.1 km off campus, the scenery from above and from a low angle.
+
+Still open:
+- The official North, West, Old South and New South Gates are not yet matched to OSM gates (C15).
+- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { MapControls as MapControlsImpl } from 'three-stdlib';
 import { CONFIG } from '../../config';
+import { terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
 import { bestOverview, fovFor, frameView, type Insets, type Viewport } from '../../services/cameraFit';
 import { areaViewPoints } from '../../services/cameraViews';
@@ -12,7 +13,8 @@ import { busTracker } from '../Transport/busTracker';
 
 /** Default viewing direction: from the south-south-east, about 50° above the horizon. */
 const DEFAULT_DIR = new THREE.Vector3(0.22, 0.78, 0.59).normalize();
-const PAD = 250;
+/** how far past the campus the view may roam: into the surroundings (D28), not to the cloud */
+const PAD = 700;
 const { minX, maxX, minZ, maxZ } = geography.bounds;
 /** Width the side panel covers on md+ screens: md:left-4 (16 px) + md:w-[340px]. Keep in step with SidePanel. */
 const PANEL_COVER_PX = 356;
@@ -210,6 +212,17 @@ export function CameraRig() {
         c.update();
       }
     }
+    // follow "my location": the target glides to it; moving the map stops following
+    if (st.followMe && st.myFix && !flight.current) {
+      const [mx, mz] = st.myFix.xz;
+      aim.set(mx, terrain.heightAt(mx, mz), mz);
+      if (c.target.distanceToSquared(aim) > 0.01) {
+        offset.copy(camera.position).sub(c.target);
+        c.target.lerp(aim, Math.min(1, dt * 3));
+        camera.position.copy(c.target).add(offset);
+        c.update();
+      }
+    }
     // keep the view centred on the campus
     c.target.x = THREE.MathUtils.clamp(c.target.x, minX - PAD, maxX + PAD);
     c.target.z = THREE.MathUtils.clamp(c.target.z, minZ - PAD, maxZ + PAD);
@@ -217,7 +230,8 @@ export function CameraRig() {
     // compass: screen angle of north, as a CSS variable the compass needle reads
     offset.copy(camera.position).sub(c.target);
     const heading = THREE.MathUtils.radToDeg(Math.atan2(offset.x, offset.z));
-    if (Math.abs(heading - lastHeading.current) > 0.2) {
+    // written as "not within 0.2°" so the first frame (lastHeading NaN) sets it too
+    if (!(Math.abs(heading - lastHeading.current) <= 0.2)) {
       lastHeading.current = heading;
       document.documentElement.style.setProperty('--wf-heading', `${heading.toFixed(1)}deg`);
     }
@@ -242,7 +256,10 @@ export function CameraRig() {
       maxPolarAngle={1.28}
       minPolarAngle={0.12}
       zoomToCursor
-      onStart={() => { flight.current = null; }}
+      onStart={() => {
+        flight.current = null;
+        if (useAppStore.getState().followMe) useAppStore.getState().setFollowMe(false);
+      }}
     />
   );
 }

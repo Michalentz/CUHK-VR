@@ -1,7 +1,10 @@
 import { create } from 'zustand';
+import { geography } from '../data/geography';
 import { placeById, walkGraph } from '../data/navigation';
 import { appNow } from '../services/appClock';
 import { areaViewPoints, type ViewPoint } from '../services/cameraViews';
+import { MY_LOCATION_ID, myLocationPlace, reachOf, REPLAN_MIN_S, REPLAN_MOVE_M, type LocationFix } from '../services/myLocation';
+import type { Place } from '../services/places';
 import { routeViewPoints } from '../services/routeView';
 import { planTrip, type TripPlan } from '../services/tripPlanner';
 import type { LightingPreview } from '../services/solar';
@@ -12,6 +15,8 @@ export type Language = 'en' | 'zh';
 export type PanelTab = 'buildings' | 'directions' | 'shuttles' | 'about';
 /** -1 = walk all the way; k = bus option k of the plan */
 export type RouteChoice = number;
+/** "My location" (services/deviceLocation.ts): off until the visitor asks for it. */
+export type LocStatus = 'off' | 'locating' | 'on' | 'denied' | 'unavailable' | 'insecure' | 'error';
 
 /**
  * A request for the camera to fly somewhere; `nonce` makes repeated requests distinct.
@@ -49,6 +54,18 @@ interface AppState {
   routeToId: string | null;
   routePlan: TripPlan | null;
   routeChoice: RouteChoice;
+  /** the device's position; it never leaves the device (D30) */
+  myStatus: LocStatus;
+  myFix: LocationFix | null;
+  /** compass heading of the device (degrees from north), when it has a compass */
+  myHeading: number | null;
+  /** the camera keeps "my location" in view */
+  followMe: boolean;
+  setMyStatus: (s: LocStatus) => void;
+  /** a new position: routes from or to "my location" are planned again as it moves */
+  setMyFix: (fix: LocationFix | null) => void;
+  setMyHeading: (h: number | null) => void;
+  setFollowMe: (f: boolean) => void;
   setRouteEnd: (which: 'from' | 'to', placeId: string | null) => void;
   swapRouteEnds: () => void;
   clearRoute: () => void;
@@ -106,11 +123,21 @@ function bestChoice(plan: TripPlan): RouteChoice {
   return best;
 }
 
+/** A place id as a place; "my location" only while it is near enough to the mapped paths. */
+function resolve(id: string | null, fix: LocationFix | null): Place | undefined {
+  if (id === MY_LOCATION_ID) return fix && reachOf(walkGraph, fix.xz).routable ? myLocationPlace(fix, geography.campusAreas) : undefined;
+  return id ? placeById.get(id) : undefined;
+}
+
 function plan(fromId: string | null, toId: string | null): TripPlan | null {
-  const from = fromId ? placeById.get(fromId) : undefined;
-  const to = toId ? placeById.get(toId) : undefined;
+  const fix = useAppStore.getState().myFix;
+  const from = resolve(fromId, fix);
+  const to = resolve(toId, fix);
   return from && to && from.id !== to.id ? planTrip(walkGraph, from, to, appNow()) : null;
 }
+
+/** where and when a route from or to "my location" was last planned */
+let lastPlanned: { xz: [number, number]; at: number } | null = null;
 
 let nonce = 0;
 export const useAppStore = create<AppState>((set, get) => ({
@@ -127,31 +154,53 @@ export const useAppStore = create<AppState>((set, get) => ({
     store('wf-reduced-motion', reducedMotion ? '1' : '0');
     set({ reducedMotion });
   },
+  myStatus: 'off',
+  myFix: null,
+  myHeading: null,
+  followMe: false,
+  setMyStatus: (myStatus) => set({ myStatus }),
+  setMyHeading: (myHeading) => set({ myHeading }),
+  setFollowMe: (followMe) => set(followMe ? { followMe, followBus: false } : { followMe }),
+  setMyFix: (myFix) => {
+    set(myFix ? { myFix, myStatus: 'on' } : { myFix });
+    const { routeFromId, routeToId, routePlan: had } = get();
+    if (!myFix || (routeFromId !== MY_LOCATION_ID && routeToId !== MY_LOCATION_ID)) return;
+    const moved = lastPlanned ? Math.hypot(myFix.xz[0] - lastPlanned.xz[0], myFix.xz[1] - lastPlanned.xz[1]) : Infinity;
+    const waited = lastPlanned ? myFix.at - lastPlanned.at : Infinity;
+    if (had && (moved < REPLAN_MOVE_M || waited < REPLAN_MIN_S * 1000)) return;
+    lastPlanned = { xz: myFix.xz, at: myFix.at };
+    get().refreshRoute();
+    const p = get().routePlan;
+    // the first plan once the position is known: show the route
+    if (!had && p) get().requestFit(routeViewPoints(p, get().routeChoice), { minDistance: 90 });
+  },
   routeFromId: null,
   routeToId: null,
   routePlan: null,
   routeChoice: -1,
   setRouteEnd: (which, placeId) => {
-    const { routeFromId, routeToId } = get();
-    const fromId = which === 'from' ? placeId : routeFromId;
+    const { routeFromId, routeToId, myFix, myStatus } = get();
+    // with the position known, a destination on its own starts from "my location"
+    const fromId = which === 'from' ? placeId : routeFromId ?? (placeId && myFix && myStatus === 'on' ? MY_LOCATION_ID : null);
     const toId = which === 'to' ? placeId : routeToId;
     const p = plan(fromId, toId);
+    if (fromId === MY_LOCATION_ID || toId === MY_LOCATION_ID) lastPlanned = myFix ? { xz: myFix.xz, at: myFix.at } : null;
     const routeChoice = p ? bestChoice(p) : -1;
-    // the route takes over the map: close any card and stop following a bus
-    set({ routeFromId: fromId, routeToId: toId, routePlan: p, routeChoice, selectedBuildingId: null, selectedStopKey: null, selectedBusId: null, followBus: false });
+    // the route takes over the map: close any card and stop following a bus or "my location"
+    set({ routeFromId: fromId, routeToId: toId, routePlan: p, routeChoice, selectedBuildingId: null, selectedStopKey: null, selectedBusId: null, followBus: false, followMe: false });
     if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
   },
   swapRouteEnds: () => {
     const { routeFromId, routeToId } = get();
     const p = plan(routeToId, routeFromId);
     const routeChoice = p ? bestChoice(p) : -1;
-    set({ routeFromId: routeToId, routeToId: routeFromId, routePlan: p, routeChoice, followBus: false });
+    set({ routeFromId: routeToId, routeToId: routeFromId, routePlan: p, routeChoice, followBus: false, followMe: false });
     if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
   },
   clearRoute: () => set({ routeFromId: null, routeToId: null, routePlan: null, routeChoice: -1 }),
   chooseRoute: (routeChoice) => {
     const p = get().routePlan;
-    set({ routeChoice, followBus: false });
+    set({ routeChoice, followBus: false, followMe: false });
     if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
   },
   refreshRoute: () => {
@@ -182,7 +231,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set(selectedStopKey ? { selectedStopKey, selectedBuildingId: null, selectedBusId: null, followBus: false } : { selectedStopKey }),
   selectBus: (selectedBusId) =>
     set(selectedBusId ? { selectedBusId, selectedBuildingId: null, selectedStopKey: null, followBus: false } : { selectedBusId, followBus: false }),
-  setFollowBus: (followBus) => set({ followBus }),
+  setFollowBus: (followBus) => set(followBus ? { followBus, followMe: false } : { followBus }),
   clearSelection: () => set({ selectedBuildingId: null, selectedStopKey: null, selectedBusId: null, followBus: false }),
   highlightLine: (highlightedLine) => set({ highlightedLine }),
   setPanelTab: (panelTab) => set({ panelTab, panelOpen: true }),

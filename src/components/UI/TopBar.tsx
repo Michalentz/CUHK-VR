@@ -2,13 +2,15 @@ import { AREA_LABEL, AREA_SHORT, useT } from '../../i18n/strings';
 import { useAppStore } from '../../state/useAppStore';
 import type { CampusAreaId } from '../../types/geography';
 import { EnvironmentControl } from './EnvironmentControl';
+import { LocateButton, LocationNotice } from './LocateControl';
 
 const AREAS: (CampusAreaId | 'all')[] = ['all', 'upper', 'middle', 'lower'];
 
 /**
- * First row: brand on the left; compass (tap for north-up), the clock and lighting control, and
- * language on the right.
- * Area buttons: full-width second row on phones, under the language button elsewhere.
+ * First row: brand on the left; my location, compass (tap for north-up), the clock and lighting
+ * control, and language on the right. A location notice, when there is one, goes under the rest.
+ * Area buttons: second row on phones (with the location button at its end), under the language
+ * button elsewhere.
  */
 export function TopBar() {
   const t = useT();
@@ -33,6 +35,9 @@ export function TopBar() {
       </div>
 
       <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
+        <div className="hidden md:block">
+          <LocateButton />
+        </div>
         <button
           type="button"
           onClick={requestNorth}
@@ -60,24 +65,31 @@ export function TopBar() {
         </div>
       </div>
 
-      <nav
-        className="glass pointer-events-auto col-span-2 row-start-2 flex max-w-full gap-1 justify-self-start overflow-x-auto rounded-2xl p-1
-                   md:col-span-1 md:col-start-2 md:justify-self-end"
-        aria-label={lang === 'en' ? 'Campus areas' : '校园区域'}
-      >
-        {AREAS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            onClick={() => requestArea(a)}
-            className="whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium text-ink hover:bg-white/80"
-          >
-            <span className="sm:hidden">{a === 'all' ? t.allCampusShort : AREA_SHORT[a][lang]}</span>
-            <span className="hidden sm:inline">{a === 'all' ? t.allCampus : AREA_LABEL[a][lang]}</span>
-          </button>
-        ))}
-      </nav>
-
+      {/* phones: a full-width second row with the areas, and the location button at its end */}
+      <div className="col-span-2 row-start-2 flex min-w-0 items-center justify-between gap-2 md:col-span-1 md:col-start-2 md:justify-end">
+        <nav
+          className="glass pointer-events-auto flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-2xl p-1"
+          aria-label={lang === 'en' ? 'Campus areas' : '校园区域'}
+        >
+          {AREAS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              onClick={() => requestArea(a)}
+              className="whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium text-ink hover:bg-white/80"
+            >
+              <span className="sm:hidden">{a === 'all' ? t.allCampusShort : AREA_SHORT[a][lang]}</span>
+              <span className="hidden sm:inline">{a === 'all' ? t.allCampus : AREA_LABEL[a][lang]}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="pointer-events-auto shrink-0 md:hidden">
+          <LocateButton />
+        </div>
+      </div>
+      <div className="col-span-2 row-start-3 flex justify-end">
+        <LocationNotice />
+      </div>
     </header>
   );
 }

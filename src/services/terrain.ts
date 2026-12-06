@@ -24,3 +24,22 @@ export function createTerrainSampler(grid: TerrainGrid, exaggeration = 1): Terra
   }
   return { heightAt, grid, exaggeration };
 }
+
+/**
+ * The campus grid, handing over to a coarser grid of the surroundings over the last `blendM`
+ * metres of the campus grid. At least `blendM` inside its edge the campus grid is used unchanged.
+ */
+export function blendSamplers(inner: TerrainSampler, outer: TerrainSampler, blendM: number): TerrainSampler {
+  const g = inner.grid;
+  const x1 = g.originX + (g.cols - 1) * g.stepX;
+  const z1 = g.originZ + (g.rows - 1) * g.stepZ;
+  function heightAt(x: number, z: number): number {
+    const d = Math.min(x - g.originX, x1 - x, z - g.originZ, z1 - z);
+    if (d >= blendM) return inner.heightAt(x, z);
+    if (d <= 0) return outer.heightAt(x, z);
+    const t = d / blendM;
+    const k = t * t * (3 - 2 * t);
+    return inner.heightAt(x, z) * k + outer.heightAt(x, z) * (1 - k);
+  }
+  return { heightAt, grid: g, exaggeration: inner.exaggeration };
+}

@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config';
 import { terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
-import { distanceToPolygonEdge, distanceToPolyline, pointInPolygon, seededRandom } from '../../utils/geometry2d';
+import { distanceToPolygonEdge, pointInPolygon, seededRandom } from '../../utils/geometry2d';
 import { buildRibbons } from '../../utils/ribbon';
 import { env, envUniforms } from '../Environment/environment';
+import { offCampusColour } from './groundColour';
 import { asphaltTexture, grassTexture, pavingTexture, stripeTexture, waterNormalTexture } from '../Environment/textures';
 
 const TERRAIN_RES = 8; // metres between terrain vertices
@@ -15,23 +16,11 @@ const GRASS_TILE_M = 24;
 const STRIPE_TILE_M = 20;
 const CAMPUS_GRASS = new THREE.Color('#acd48f');
 const CAMPUS_GRASS_ALT = new THREE.Color('#9fcd86');
-const OUTSIDE = new THREE.Color('#cfdcbf');
 const EDGE_BLEND_M = 35;
-/** Off-campus ground fades out between these distances (m) from the campus and University Drive. */
-const FADE_FROM_M = 45;
-const FADE_TO_M = 150;
-/** ...and always by the edge of the elevation grid. */
-const GRID_FADE_M = 90;
-
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /**
- * Terrain mesh: vivid grass inside the campus outlines, a muted tone just outside, fading to
- * transparent further out. Nothing beyond the campus is modelled (scope rule D3), so the
- * surroundings dissolve into the sky instead of ending at a hard edge.
+ * Terrain mesh of the campus grid: vivid grass inside the campus outlines, blending across the
+ * boundary into the land-cover colours of the surroundings (D28), which carry on beyond this grid.
  */
 function useTerrainGeometry() {
   return useMemo(() => {
@@ -44,31 +33,27 @@ function useTerrainGeometry() {
     geo.rotateX(-Math.PI / 2);
     geo.translate(g.originX + width / 2, 0, g.originZ + depth / 2);
     const p = geo.attributes.position as THREE.BufferAttribute;
-    const colors = new Float32Array(p.count * 4);
+    const colors = new Float32Array(p.count * 3);
     const c = new THREE.Color();
+    const out = new THREE.Color();
+    const rgb: [number, number, number] = [0, 0, 0];
     const rand = seededRandom(7);
     const polys = geography.campusAreas.map((a) => a.polygon);
-    const corridor = geography.roads.filter((r) => r.kind === 'corridor');
-    const x0 = g.originX, x1 = g.originX + width, z0 = g.originZ, z1 = g.originZ + depth;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i);
       const z = p.getZ(i);
-      p.setY(i, terrain.heightAt(x, z));
+      const h = terrain.heightAt(x, z);
+      p.setY(i, h);
       const inside = polys.some((poly) => pointInPolygon(x, z, poly));
       const d = Math.min(...polys.map((poly) => distanceToPolygonEdge(x, z, poly)));
       // t = 1 deep inside campus, 0 outside; soft blend across the boundary
       const t = inside ? Math.min(1, 0.5 + d / (2 * EDGE_BLEND_M)) : Math.max(0, 0.5 - d / (2 * EDGE_BLEND_M));
-      c.copy(rand() < 0.5 ? CAMPUS_GRASS : CAMPUS_GRASS_ALT).lerp(OUTSIDE, 1 - t);
-      let alpha = 1;
-      if (!inside) {
-        let dOut = d;
-        if (dOut > FADE_FROM_M) for (const r of corridor) dOut = Math.min(dOut, distanceToPolyline(x, z, r.points) - r.width / 2);
-        alpha = 1 - smoothstep(FADE_FROM_M, FADE_TO_M, dOut);
-      }
-      alpha *= smoothstep(0, GRID_FADE_M, Math.min(x - x0, x1 - x, z - z0, z1 - z));
-      colors.set([c.r, c.g, c.b, alpha], i * 4);
+      const pick = rand() < 0.5 ? CAMPUS_GRASS : CAMPUS_GRASS_ALT;
+      if (t >= 1) c.copy(pick);
+      else c.copy(pick).lerp(out.fromArray(offCampusColour(x, z, h, rgb)), 1 - t);
+      colors.set([c.r, c.g, c.b], i * 3);
     }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('uv', worldUv(p, GRASS_TILE_M));
     geo.computeVertexNormals();
     return geo;
@@ -76,14 +61,14 @@ function useTerrainGeometry() {
 }
 
 /** Texture coordinates from world x/z, one unit per `tile` metres. */
-function worldUv(p: THREE.BufferAttribute, tile: number) {
+export function worldUv(p: THREE.BufferAttribute, tile: number) {
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) uv.set([p.getX(i) / tile, p.getZ(i) / tile], i * 2);
   return new THREE.BufferAttribute(uv, 2);
 }
 
-function ribbonGeometry(lines: { points: [number, number][]; width: number }[], lift: number) {
-  const { positions, uvs, indices } = buildRibbons(lines, terrain.heightAt, lift);
+export function ribbonGeometry(lines: { points: [number, number][]; width: number }[], lift: number, step = 4) {
+  const { positions, uvs, indices } = buildRibbons(lines, terrain.heightAt, lift, step);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
@@ -98,7 +83,7 @@ const AREA_COLOURS: Record<string, string> = {
   'pitch:generic': '#86c777',
 };
 
-function areaGeometry(poly: [number, number][], lift: number, tile: number) {
+export function areaGeometry(poly: [number, number][], lift: number, tile: number) {
   const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
   const tris = THREE.ShapeUtils.triangulateShape(contour, []);
   const positions = new Float32Array(poly.length * 3);
@@ -113,7 +98,7 @@ function areaGeometry(poly: [number, number][], lift: number, tile: number) {
 }
 
 /** A road texture with its own repeat (u across the road, v along it in metres). */
-function roadMap(dashed: boolean) {
+export function roadMap(dashed: boolean) {
   const t = asphaltTexture(dashed).clone();
   t.repeat.set(1, 1 / 9);
   t.needsUpdate = true;
@@ -150,7 +135,7 @@ export function Ground() {
     water.needsUpdate = true;
     const flat = { side: THREE.DoubleSide, polygonOffset: true } as const;
     return {
-      terrain: new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 1, metalness: 0, map: grassTexture() }),
+      terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: grassTexture() }),
       major: new THREE.MeshStandardMaterial({ ...flat, map: roadMap(true), roughness: 0.92, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
       minor: new THREE.MeshStandardMaterial({ ...flat, map: roadMap(false), roughness: 0.92, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       path: new THREE.MeshStandardMaterial({ ...flat, map: paving, color: '#f6ead0', roughness: 0.95, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
@@ -176,7 +161,6 @@ export function Ground() {
 
   return (
     <group name="ground">
-      {/* vertex alpha fades the off-campus ground into the sky */}
       <mesh geometry={terrainGeo} material={mats.terrain} receiveShadow renderOrder={-1} />
       {areas.map((a, i) => (
         <mesh key={a.key} geometry={a.geo} material={areaMats[i]} receiveShadow />

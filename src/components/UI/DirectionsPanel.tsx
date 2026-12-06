@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { buildingById, terrain } from '../../data/campus';
+import { geography } from '../../data/geography';
 import { LANDMARKS, PLACES, placeById, walkGraph } from '../../data/navigation';
 import { LINES } from '../../data/transport/routes';
 import { STOPS } from '../../data/transport/stops';
@@ -8,9 +9,12 @@ import { AREA_LABEL, useT, type Strings } from '../../i18n/strings';
 import { TEMPLATES, towardsOf } from '../../services/busSimulation';
 import type { ViewPoint } from '../../services/cameraViews';
 import { campusClock, formatHM } from '../../services/campusTime';
+import { startLocating } from '../../services/deviceLocation';
+import { arrowRelative, distanceToCampus, headingAlong, lengthOf, MY_LOCATION_ID, nearestPlace, reachOf, type LocationFix } from '../../services/myLocation';
 import { searchPlaces, type Place } from '../../services/places';
-import type { BusOption } from '../../services/tripPlanner';
-import { walkSteps, type WalkStep } from '../../services/walkDirections';
+import type { BusOption, TripPlan } from '../../services/tripPlanner';
+import { chosenOption, routeLegs } from '../../services/routeView';
+import { bearing, walkSteps, type WalkStep } from '../../services/walkDirections';
 import { useAppStore, type Language } from '../../state/useAppStore';
 import type { XZ } from '../../types/geography';
 import type { WalkPath } from '../../types/navigation';
@@ -22,6 +26,12 @@ const mins = (s: number) => Math.max(1, Math.round(s / 60));
 
 export function placeName(p: Place, lang: Language): string {
   return lang === 'zh' ? p.nameZh ?? p.nameEn : p.nameEn;
+}
+/** The name of a route end: a place, or "my location". */
+function endName(id: string | null, t: Strings, lang: Language): string {
+  if (id === MY_LOCATION_ID) return t.myLocation;
+  const p = id ? placeById.get(id) : undefined;
+  return p ? placeName(p, lang) : '';
 }
 const platformName = (p: Platform, lang: Language) =>
   lang === 'zh' ? p.nameZh ?? STOPS[p.stopId].nameZh : p.nameEn ?? STOPS[p.stopId].nameEn;
@@ -43,6 +53,13 @@ export function directionsWith(placeId: string, which: 'from' | 'to') {
 }
 
 function PlaceIcon({ kind }: { kind: Place['kind'] }) {
+  if (kind === 'me') {
+    return (
+      <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2.4" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </svg>
+    );
+  }
   if (kind === 'stop') {
     return (
       <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -71,7 +88,9 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
   const placeId = useAppStore((s) => (which === 'from' ? s.routeFromId : s.routeToId));
   const setEnd = useAppStore((s) => s.setRouteEnd);
   const selectedBuilding = useAppStore((s) => s.selectedBuildingId);
-  const place = placeId ? placeById.get(placeId) : undefined;
+  const myStatus = useAppStore((s) => s.myStatus);
+  const hasFix = useAppStore((s) => Boolean(s.myFix));
+  const shown = endName(placeId, t, lang);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -82,6 +101,13 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
 
   const pick = (p: Place) => {
     setEnd(which, p.id);
+    setQuery('');
+    setOpen(false);
+  };
+  const pickMe = () => {
+    // a tap: the browser may ask for permission now
+    if (!hasFix || myStatus !== 'on') startLocating();
+    setEnd(which, MY_LOCATION_ID);
     setQuery('');
     setOpen(false);
   };
@@ -104,7 +130,7 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
           aria-expanded={open && results.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          value={open || !place ? query : placeName(place, lang)}
+          value={open || !shown ? query : shown}
           placeholder={which === 'from' ? t.chooseStart : t.chooseDestination}
           onFocus={() => { setOpen(true); setQuery(''); setActive(0); }}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
@@ -117,14 +143,22 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
           }}
           className="min-w-0 flex-1 bg-transparent py-1 text-sm text-ink outline-none placeholder:text-ink-soft/70"
         />
-        {place && !open && (
+        {placeId && !open && (
           <button type="button" onClick={() => setEnd(which, null)} className="rounded-lg p-1 text-ink-soft hover:bg-black/5 hover:text-ink" aria-label={`${t.clearField} ${label}`}>
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         )}
       </label>
-      {open && (query.trim() || selectedPlace) && (
+      {open && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl bg-white p-1 shadow-xl ring-1 ring-black/10">
+          {!query.trim() && placeId !== MY_LOCATION_ID && (
+            <li role="option" aria-selected={false}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={pickMe} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-blue-700 hover:bg-blue-50">
+                <PlaceIcon kind="me" />
+                {t.myLocation}
+              </button>
+            </li>
+          )}
           {!query.trim() && selectedPlace && (
             <li role="option" aria-selected={false}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(selectedPlace)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-brand hover:bg-brand/8">
@@ -259,6 +293,88 @@ function BusSteps({ bus, destination }: { bus: BusOption; destination: string })
   );
 }
 
+/** A big arrow: with a compass, relative to where the phone points; without, as on the map. */
+function GuideArrow({ bearingDeg, fix }: { bearingDeg: number; fix: LocationFix }) {
+  const t = useT();
+  const heading = useAppStore((s) => s.myHeading);
+  const compass = heading !== null && !fix.demo;
+  const transform = compass ? `rotate(${arrowRelative(bearingDeg, heading).toFixed(0)}deg)` : `rotate(calc(var(--wf-heading, 0deg) + ${bearingDeg.toFixed(0)}deg))`;
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <div className="grid size-14 place-items-center rounded-full bg-blue-600 text-white shadow-md" title={compass ? t.arrowCompass : t.arrowMap}>
+        <svg viewBox="0 0 24 24" className="size-9 transition-transform duration-300" style={{ transform }} fill="currentColor" aria-hidden>
+          <path d="M12 2 19 20l-7-4-7 4Z" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/** Live guidance at the top of a route that starts at "my location". */
+function MyGuidance({ plan, choice, fix, destination }: { plan: TripPlan; choice: number; fix: LocationFix; destination: string }) {
+  const t = useT();
+  const lang = useAppStore((s) => s.language);
+  const heading = useAppStore((s) => s.myHeading);
+  const bus = chosenOption(plan, choice);
+  const walk = bus ? bus.walkTo : plan.walk;
+  const steps = useMemo(() => (walk ? walkSteps(walk, walkGraph, LANDMARKS) : []), [walk]);
+  const route = useMemo(() => routeLegs(plan, choice).flatMap((l, i) => (i ? l.points.slice(1) : l.points)), [plan, choice]);
+  if (!walk) return null;
+  const arriveAt = bus ? bus.arriveAt : plan.at + walk.seconds * 1000;
+  const left = lengthOf(route);
+  const near = walk.distanceM < 20;
+  let main: string;
+  let then: string | null = null;
+  if (near && !bus) main = t.guideArrived(destination);
+  else if (near && bus) main = t.guideAtStop(lang === 'zh' ? LINES[bus.lineId].nameZh : LINES[bus.lineId].nameEn, platformName(bus.board.platform, lang), hm(bus.boardAt));
+  else {
+    main = stepText(steps[0], t, lang, bus ? platformName(bus.board.platform, lang) : destination);
+    if (steps[1]) then = stepText(steps[1], t, lang, bus ? platformName(bus.board.platform, lang) : destination);
+  }
+  return (
+    <section aria-live="polite" className="mb-3 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-200">
+      <div className="flex items-start gap-3">
+        {!(near && !bus) && <GuideArrow bearingDeg={headingAlong(route, fix.xz)} fix={fix} />}
+        <div className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-800">{t.guideNext}</p>
+          <p className="font-semibold">{main}</p>
+          {then && <p className="mt-1 text-ink-soft"><span className="font-semibold">{t.guideThen}:</span> {then}</p>}
+          {!(near && !bus) && <p className="mt-1 text-xs text-ink-soft">{t.guideLeft(t.distance(left), mins((arriveAt - plan.at) / 1000))} · {t.arriveAt(hm(arriveAt))}</p>}
+        </div>
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-ink-soft">
+        {fix.demo ? t.demoLocation : `${t.myLocation}: ${t.accuracy(Math.round(fix.accuracyM))}.`} {t.replanNote} {heading !== null && !fix.demo ? t.arrowCompass : t.arrowMap}
+      </p>
+    </section>
+  );
+}
+
+/** "My location" too far from the campus paths: the direction to the nearest gate, in a straight line. */
+function OffCampus({ fix }: { fix: LocationFix }) {
+  const t = useT();
+  const lang = useAppStore((s) => s.language);
+  const setEnd = useAppStore((s) => s.setRouteEnd);
+  const gate = nearestPlace(PLACES, fix.xz, 'gate');
+  const away = distanceToCampus(geography.campusAreas, fix.xz);
+  return (
+    <section className="mb-3 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-200">
+      <div className="flex items-start gap-3">
+        {gate && <GuideArrow bearingDeg={bearing(fix.xz, gate.place.anchor)} fix={fix} />}
+        <div className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
+          <p>{t.offCampus(t.distance(away))}</p>
+          {gate && <p className="mt-1 font-semibold">{t.nearestGate(placeName(gate.place, lang), t.distance(gate.distanceM))}</p>}
+          {gate && (
+            <button type="button" onClick={() => setEnd('from', gate.place.id)} className="mt-2 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-brand ring-1 ring-brand/30 hover:bg-brand/5">
+              {t.fromGate(placeName(gate.place, lang))}
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-ink-soft">{t.straightLineNote} {fix.demo ? t.demoLocation : t.locPrivacy}</p>
+    </section>
+  );
+}
+
 export function DirectionsPanel() {
   const t = useT();
   const lang = useAppStore((s) => s.language);
@@ -277,8 +393,11 @@ export function DirectionsPanel() {
     if (useAppStore.getState().routePlan) refresh();
   }, [now, refresh]);
 
-  const to = toId ? placeById.get(toId) : undefined;
-  const destination = to ? placeName(to, lang) : '';
+  const destination = endName(toId, t, lang);
+  const fix = useAppStore((s) => s.myFix);
+  const myStatus = useAppStore((s) => s.myStatus);
+  const fromMe = fromId === MY_LOCATION_ID;
+  const offCampus = fromMe && fix ? !reachOf(walkGraph, fix.xz).routable : false;
   const walkArrive = plan?.walk ? plan.at + plan.walk.seconds * 1000 : Infinity;
   const fastest = plan ? Math.min(walkArrive, ...plan.buses.map((b) => b.arriveAt)) : Infinity;
   const chosenBus = plan && choice >= 0 ? plan.buses[choice] : undefined;
@@ -304,7 +423,10 @@ export function DirectionsPanel() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {!plan && <p className="px-1 py-3 text-sm leading-relaxed text-ink-soft">{t.directionsHint}</p>}
+        {fromMe && fix && offCampus && <OffCampus fix={fix} />}
+        {fromMe && !fix && (myStatus === 'locating' || myStatus === 'on') && <p className="px-1 py-3 text-sm text-ink-soft">{t.locating}</p>}
+        {fromMe && plan && fix && <MyGuidance plan={plan} choice={choice} fix={fix} destination={destination} />}
+        {!plan && !(fromMe && (fix || myStatus === 'locating')) && <p className="px-1 py-3 text-sm leading-relaxed text-ink-soft">{t.directionsHint}</p>}
         {plan && !plan.walk && <p className="px-1 py-3 text-sm text-ink-soft">{t.noRoute}</p>}
         {plan?.walk && (
           <>

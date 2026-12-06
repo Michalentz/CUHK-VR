@@ -18,7 +18,9 @@ import { StopMarkers } from '../Transport/StopMarkers';
 import { CameraRig } from './CameraRig';
 import { Ground } from './Ground';
 import { Lighting } from './Lighting';
+import { MyLocationMarker } from './MyLocationMarker';
 import { RouteOverlay } from './RouteOverlay';
+import { Surroundings } from './Surroundings';
 
 const isSmallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700;
 /** sharp on high-density screens, within limits; PerformanceMonitor drops to 1 if frames suffer */
@@ -79,6 +81,7 @@ export function CampusScene() {
         <EnvironmentController />
         <Sky />
         <Lighting shadowMapSize={isSmallScreen ? 1024 : 2048} />
+        <Surroundings />
         <Ground />
         <Buildings />
         <BuildingDetails />
@@ -92,6 +95,7 @@ export function CampusScene() {
           <Buses />
           <BuildingLabels />
           <RouteOverlay />
+          <MyLocationMarker />
         </AfterFirstFrame>
         <CameraRig />
       </Canvas>

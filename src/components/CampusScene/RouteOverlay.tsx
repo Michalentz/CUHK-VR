@@ -61,6 +61,8 @@ function Pin({ at, label, colour }: { at: XZ; label: string; colour: string }) {
 export function RouteOverlay() {
   const plan = useAppStore((s) => s.routePlan);
   const choice = useAppStore((s) => s.routeChoice);
+  // from "my location", the blue dot marks the start
+  const fromMe = useAppStore((s) => s.routeFromId === 'me');
 
   const drawn = useMemo(() => {
     if (!plan) return null;
@@ -93,7 +95,7 @@ export function RouteOverlay() {
       ))}
       {drawn.ends && (
         <>
-          <Pin at={drawn.ends[0]} label="A" colour="#059669" />
+          {!fromMe && <Pin at={drawn.ends[0]} label="A" colour="#059669" />}
           <Pin at={drawn.ends[1]} label="B" colour="#e11d48" />
         </>
       )}

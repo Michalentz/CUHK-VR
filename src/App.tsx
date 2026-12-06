@@ -6,6 +6,7 @@ import { SidePanel } from './components/UI/SidePanel';
 import { TopBar } from './components/UI/TopBar';
 import { useT } from './i18n/strings';
 import { isDemoTime } from './services/appClock';
+import { initDemoLocation } from './services/deviceLocation';
 import { useAppStore } from './state/useAppStore';
 import { useEffect } from 'react';
 
@@ -14,6 +15,8 @@ export default function App() {
   const lang = useAppStore((s) => s.language);
   // cards carry the notices themselves; the footer would show through them
   const cardOpen = useAppStore((s) => Boolean(s.selectedBuildingId || s.selectedStopKey || s.selectedBusId));
+  const demoLocation = useAppStore((s) => Boolean(s.myFix?.demo));
+  useEffect(initDemoLocation, []);
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   }, [lang]);
@@ -30,6 +33,7 @@ export default function App() {
         <p>{t.attribution}</p>
         <p>{t.simulationNotice}</p>
         {isDemoTime && <p className="font-semibold text-amber-900">{t.demoTime}</p>}
+        {demoLocation && <p className="font-semibold text-amber-900">{t.demoLocation}</p>}
         <p>{t.prototypeNotice}</p>
       </footer>
     </main>

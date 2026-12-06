@@ -20,9 +20,14 @@ const browser = await chromium.launch({
   channel: channel === 'bundled' ? undefined : channel,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
+// a simulated GPS position on the Lower Campus, between Teaching A and Teaching B (WGS-84)
+const ON_CAMPUS = { latitude: 22.69243, longitude: 114.21018, accuracy: 12 };
 let failures = 0;
 for (const vp of viewports) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr, isMobile: vp.mobile, hasTouch: vp.mobile });
+  const page = await browser.newPage({
+    viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr, isMobile: vp.mobile, hasTouch: vp.mobile,
+    permissions: ['geolocation'], geolocation: ON_CAMPUS,
+  });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -86,6 +91,16 @@ for (const vp of viewports) {
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${out}/${vp.name}-walk-bus.png` });
   }
+  // my location: find it, then a destination on its own starts from it, with guidance
+  await page.getByRole('button', { name: /^(Clear route|清除路线)$/ }).click();
+  await page.getByRole('button', { name: /^(Show my location|显示我的位置)$/ }).click();
+  await page.waitForTimeout(2500);
+  await page.getByPlaceholder(/^(Destination|目的地)$/).fill('library');
+  await page.getByRole('option').first().getByRole('button').click();
+  await page.waitForTimeout(2500);
+  const from = await page.getByPlaceholder(/^(Starting point|起点)$/).inputValue();
+  if (!/^(My location|我的位置)$/.test(from)) errors.push(`location: the route does not start from my location ("${from}")`);
+  await page.screenshot({ path: `${out}/${vp.name}-location.png` });
   console.log(`${vp.name}: ${errors.length ? errors.length + ' console error(s)' : 'no console errors'}`);
   for (const e of errors.slice(0, 5)) console.log('   ', e.slice(0, 300));
   failures += errors.length;

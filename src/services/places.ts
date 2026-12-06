@@ -2,10 +2,11 @@ import type { BuildingCategory, CampusBuilding } from '../types/buildings';
 import type { CampusArea, CampusAreaId, GateFeature, XZ } from '../types/geography';
 import type { Access } from '../types/navigation';
 import type { Platform, Stop, StopId } from '../types/transport';
-import { pointInPolygon } from '../utils/geometry2d';
+import { distanceToPolygonEdge, pointInPolygon } from '../utils/geometry2d';
 import type { WalkGraph } from './walkGraph';
 
-export type PlaceKind = 'building' | 'stop' | 'gate';
+/** 'me' is the device's position (services/myLocation.ts), never in PLACES or search results. */
+export type PlaceKind = 'building' | 'stop' | 'gate' | 'me';
 
 /**
  * Somewhere a walk can start or end: a named building, a shuttle stop (both of its platforms) or
@@ -37,7 +38,18 @@ export function buildPlaces(
   gates: readonly GateFeature[],
   areas: readonly CampusArea[],
 ): Place[] {
-  const areaOf = (p: XZ) => areas.find((a) => pointInPolygon(p[0], p[1], a.polygon))?.id ?? null;
+  // gates stand on the outline itself: take the nearest area within 30 m
+  const areaOf = (p: XZ) => {
+    const inside = areas.find((a) => pointInPolygon(p[0], p[1], a.polygon));
+    if (inside) return inside.id;
+    let best: CampusAreaId | null = null;
+    let bestD = 30;
+    for (const a of areas) {
+      const d = distanceToPolygonEdge(p[0], p[1], a.polygon);
+      if (d < bestD) { bestD = d; best = a.id; }
+    }
+    return best;
+  };
   const out: Place[] = [];
   for (const b of buildings) {
     if (b.nameSource === 'UNNAMED') continue;
@@ -85,7 +97,7 @@ export function platformAccesses(graph: WalkGraph, platform: Platform): Access[]
 export function searchPlaces(places: readonly Place[], query: string, limit = 12): Place[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const kindOrder: Record<PlaceKind, number> = { building: 0, stop: 1, gate: 2 };
+  const kindOrder: Record<PlaceKind, number> = { building: 0, stop: 1, gate: 2, me: 3 };
   return places
     .map((p) => {
       const names = [p.nameEn, p.nameZh ?? '', ...p.aliases].map((s) => s.toLowerCase());

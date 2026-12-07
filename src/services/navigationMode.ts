@@ -1,6 +1,8 @@
 import { useAppStore } from '../state/useAppStore';
 import { startLocating, stopDemoWalk } from './deviceLocation';
-import { MY_LOCATION_ID } from './myLocation';
+import { geography } from '../data/geography';
+import { walkGraph } from '../data/navigation';
+import { MY_LOCATION_ID, onCampus } from './myLocation';
 
 /**
  * Turn-by-turn navigation (owner, Prompt 14, D34), like a phone's map app: "Start" follows the
@@ -20,7 +22,9 @@ export const canLocate = () =>
 export function startNavigation() {
   const s = useAppStore.getState();
   if (!s.routeToId) return;
-  const live = Boolean(s.myFix) || (canLocate() && s.myStatus !== 'denied');
+  // off the campus, guidance cannot start from where you are (D38): preview the chosen start instead
+  const here = s.myFix ? onCampus(geography.campusAreas, walkGraph, s.myFix.xz) : null;
+  const live = here === true || (here === null && canLocate() && s.myStatus !== 'denied');
   originalFrom = undefined;
   if (live && s.routeFromId !== MY_LOCATION_ID) {
     originalFrom = s.routeFromId;
@@ -34,7 +38,10 @@ export function startNavigation() {
   if (live) s.setFollowMe(true);
 }
 
-/** The position did not come: go back to the chosen start and show the preview instead. */
+/** Whether navigation put "my location" in place of a start the visitor chose. */
+export const replacedStart = () => originalFrom !== undefined;
+
+/** The position did not come (or is off the campus): go back to the chosen start and show the preview instead. */
 export function fallBackToPreview() {
   const s = useAppStore.getState();
   if (originalFrom !== undefined) s.setRouteEnd('from', originalFrom);

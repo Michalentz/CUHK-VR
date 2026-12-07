@@ -174,7 +174,7 @@ def main():
             'coordinateSystem': 'local metres: x east, z south of 22.6905 N, 114.2035 E',
             'directions': DEF['directions'],
             'attribution': ['Road geometry: (c) OpenStreetMap contributors, ODbL'],
-            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04). The School of Music stops were then moved before the entrance the School of Music and the Eighth College share (owner, 2026-12-04), and both onto the Upper Campus side of it, facing each other (owner, 2026-12-06). The Research Complex - University Sports Hall stops were moved in front of the Research Complex, and the Zhang Ling Bin Building stops a little closer to that building (owner, 2026-12-06).',
+            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04). The School of Music stops were then moved before the entrance the School of Music and the Eighth College share (owner, 2026-12-04), and both onto the Upper Campus side of it, facing each other (owner, 2026-12-06). The Research Complex - University Sports Hall stops were moved in front of the Research Complex, and the Zhang Ling Bin Building stops a little closer to that building (owner, 2026-12-06); the Research Complex - University Sports Hall stops then moved again, to the gap between the Research Complex and the University Sports Hall (owner, 2026-12-07).',
         },
         'paths': paths, 'markers': markers, 'platforms': platforms,
     }

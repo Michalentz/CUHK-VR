@@ -11,7 +11,10 @@ import { Birds } from '../Environment/Birds';
 import { Clouds } from '../Environment/Clouds';
 import { EnvironmentController, Sky } from '../Environment/Sky';
 import { StreetLights } from '../Environment/StreetLights';
+import { Nature } from '../Environment/Nature';
+import { SunMoon } from '../Environment/SunMoon';
 import { Trees } from '../Environment/Trees';
+import { WindStreaks } from '../Environment/WindStreaks';
 import { Buses } from '../Transport/Buses';
 import { RouteLines } from '../Transport/RouteLines';
 import { Traffic } from './Traffic';
@@ -81,6 +84,7 @@ export function CampusScene() {
         <fog attach="fog" args={['#cfe6f5', 2200, 5200]} />
         <EnvironmentController />
         <Sky />
+        <SunMoon />
         <Lighting shadowMapSize={isSmallScreen ? 1024 : 2048} />
         <Surroundings />
         <Ground />
@@ -93,6 +97,8 @@ export function CampusScene() {
         <RouteLines />
         <AfterFirstFrame>
           <Traffic />
+          <Nature />
+          <WindStreaks />
           <StopMarkers />
           <Buses />
           <BuildingLabels />

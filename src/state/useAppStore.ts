@@ -3,7 +3,7 @@ import { geography } from '../data/geography';
 import { placeById, walkGraph } from '../data/navigation';
 import { appNow } from '../services/appClock';
 import { areaViewPoints, type ViewPoint } from '../services/cameraViews';
-import { MY_LOCATION_ID, myLocationPlace, reachOf, REPLAN_MIN_S, REPLAN_MOVE_M, type LocationFix } from '../services/myLocation';
+import { MY_LOCATION_ID, myLocationPlace, onCampus, REPLAN_MIN_S, REPLAN_MOVE_M, type LocationFix } from '../services/myLocation';
 import type { Place } from '../services/places';
 import { routeViewPoints } from '../services/routeView';
 import { planTrip, type TripPlan } from '../services/tripPlanner';
@@ -50,6 +50,10 @@ interface AppState {
   brightness: number;
   /** show the lighting of another time of today; buses and timetables keep the real time */
   lightingPreview: LightingPreview | null;
+  /** "Play the day": the light runs through a day in about 90 s; buses keep the real time (D37) */
+  timelapse: boolean;
+  /** the camera looks up at the sun or the moon and follows it (D37) */
+  skyLook: 'sun' | 'moon' | null;
   /** stop the passive animations (clouds, birds, swaying trees, water); buses still move */
   reducedMotion: boolean;
   /** walking and shuttle directions: place ids (see services/places.ts) and the plan between them */
@@ -85,6 +89,8 @@ interface AppState {
   refreshRoute: () => void;
   setBrightness: (b: number) => void;
   setLightingPreview: (p: LightingPreview | null) => void;
+  setTimelapse: (on: boolean) => void;
+  setSkyLook: (body: 'sun' | 'moon' | null) => void;
   setReducedMotion: (r: boolean) => void;
   setLanguage: (l: Language) => void;
   selectBuilding: (id: string | null) => void;
@@ -139,7 +145,7 @@ function bestChoice(plan: TripPlan): RouteChoice {
 
 /** A place id as a place; "my location" only while it is near enough to the mapped paths. */
 function resolve(id: string | null, fix: LocationFix | null): Place | undefined {
-  if (id === MY_LOCATION_ID) return fix && reachOf(walkGraph, fix.xz).routable ? myLocationPlace(fix, geography.campusAreas) : undefined;
+  if (id === MY_LOCATION_ID) return fix && onCampus(geography.campusAreas, walkGraph, fix.xz) ? myLocationPlace(fix, geography.campusAreas) : undefined;
   return id ? placeById.get(id) : undefined;
 }
 
@@ -157,13 +163,17 @@ let nonce = 0;
 export const useAppStore = create<AppState>((set, get) => ({
   brightness: initialBrightness,
   lightingPreview: null,
+  timelapse: false,
+  skyLook: null,
   reducedMotion: initialReduced,
   setBrightness: (brightness) => {
     const b = Math.min(1.5, Math.max(0.5, brightness));
     store('wf-brightness', String(b));
     set({ brightness: b });
   },
-  setLightingPreview: (lightingPreview) => set({ lightingPreview }),
+  setLightingPreview: (lightingPreview) => set({ lightingPreview, timelapse: false }),
+  setTimelapse: (timelapse) => set(timelapse ? { timelapse, lightingPreview: null } : { timelapse }),
+  setSkyLook: (skyLook) => set(skyLook ? { skyLook, followBus: false, followMe: false } : { skyLook }),
   setReducedMotion: (reducedMotion) => {
     store('wf-reduced-motion', reducedMotion ? '1' : '0');
     set({ reducedMotion });

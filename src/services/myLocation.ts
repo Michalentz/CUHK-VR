@@ -13,6 +13,13 @@ export const MY_LOCATION_ID = 'me';
 
 /** Farther than this from every mapped path, the app gives no walking route, only the direction. */
 export const MAX_CONNECTOR_M = 250;
+/**
+ * "My location" counts as on the campus within this distance of a campus outline (gates stand on
+ * the outlines, and the position may be tens of metres out)...
+ */
+export const ON_CAMPUS_MARGIN_M = 50;
+/** ...or this close to the mapped walking network (University Drive's pavements between the areas). */
+export const ON_NETWORK_M = 20;
 /** Plan again once the walker has moved this far... */
 export const REPLAN_MOVE_M = 10;
 /** ...but not more often than this. */
@@ -78,6 +85,15 @@ export function reachOf(graph: WalkGraph, p: XZ): { connectorM: number; routable
   const acc = graph.accessesForPoint(p, 0, 1)[0];
   const connectorM = acc ? acc.connectorM : Infinity;
   return { connectorM, routable: connectorM <= MAX_CONNECTOR_M };
+}
+
+/**
+ * Whether a route can start (or end) at the position: only on the campus (owner, Prompt 15, D38).
+ * Off the campus the app says so and asks for a starting point on the campus instead.
+ */
+export function onCampus(areas: readonly CampusArea[], graph: WalkGraph, p: XZ): boolean {
+  if (distanceToCampus(areas, p) <= ON_CAMPUS_MARGIN_M) return true;
+  return reachOf(graph, p).connectorM <= ON_NETWORK_M;
 }
 
 /** The point `d` metres along a polyline (its end if shorter). */

@@ -5,9 +5,17 @@ import { appNow } from '../../services/appClock';
 import { previewMoment } from '../../services/solar';
 import { useAppStore } from '../../state/useAppStore';
 import { allWallMaterials } from '../Buildings/buildingMaterials';
-import { easeEnvironment, env, envUniforms } from './environment';
+import { windAt } from '../../services/wind';
+import { easeEnvironment, env, envUniforms, lightingClock, windUniforms } from './environment';
 
 const RECOMPUTE_MS = 250;
+/** "Play the day" (D37): a whole day of light in this many milliseconds */
+export const TIMELAPSE_DAY_MS = 90_000;
+const DAY_MS = 86_400_000;
+let lapse: { startAt: number; elapsedMs: number } | null = null;
+const windTarget = new THREE.Vector2(-0.7, 0.7);
+let windStrength = 0.6;
+let windPrimed = false;
 
 /**
  * Runs before everything else each frame: works out the light for the current moment (or the
@@ -24,11 +32,29 @@ export function EnvironmentController() {
 
     const now = performance.now();
     let at: number | null = null;
-    if (now - last.current > RECOMPUTE_MS) {
+    // the time-lapse runs from the moment it was started, and pauses with reduced motion
+    if (s.timelapse) {
+      lapse ??= { startAt: appNow(), elapsedMs: 0 };
+      if (!s.reducedMotion) lapse.elapsedMs += step * 1000;
+    } else lapse = null;
+    if (now - last.current > (lapse ? 100 : RECOMPUTE_MS)) {
       last.current = now;
-      at = s.lightingPreview ? previewMoment(s.lightingPreview, appNow()) : appNow();
+      at = lapse
+        ? lapse.startAt + (lapse.elapsedMs / TIMELAPSE_DAY_MS) * DAY_MS
+        : s.lightingPreview ? previewMoment(s.lightingPreview, appNow()) : appNow();
+      lightingClock.shownAt = lapse || s.lightingPreview ? at : null;
     }
     easeEnvironment(at, Math.min(1, step * 2.5));
+    // the breeze follows the real clock, even in a lighting preview or time-lapse
+    if (at !== null || !windPrimed) {
+      const w = windAt(appNow());
+      windTarget.set(w.dirX, w.dirZ);
+      windStrength = w.strength;
+    }
+    const kw = windPrimed ? Math.min(1, step * 0.5) : 1;
+    windPrimed = true;
+    windUniforms.uWindDir.value.lerp(windTarget, kw).normalize();
+    windUniforms.uWindStrength.value += (windStrength - windUniforms.uWindStrength.value) * kw;
 
     const fog = state.scene.fog as THREE.Fog | null;
     if (fog) fog.color.copy(env.fog);

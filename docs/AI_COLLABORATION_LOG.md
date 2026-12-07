@@ -359,3 +359,37 @@ Still open:
 - The owner has not said whether to push `milestone-6`; it is committed locally only.
 - Speech was not heard in the headless checks; it uses the device's own voices, which differ between phones.
 - Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.
+
+## Session 3: 2026-12-07, after the competition submission
+
+### Between the sessions: README and submission
+- The AI wrote the bilingual README the competition asks for (target users, the problem, how to use it, the AI tools used, feedback from real users and the improvements made). Its feedback table holds only feedback the owner supplied: the owner's own requests from testing on campus, and a tester's comment the owner passed on.
+- At the owner's request ("please push to github all these updates") the AI pushed `milestone-6`, and the owner submitted it. That branch is the submitted state and is left as it is; later work is on the local branch `after-submission`.
+
+### Prompt 15: wind, small 3D details, the sun and moon, and "my location" off the campus
+Verbatim, with how the AI read it: [prompts/15-wind-sun-moon-off-campus.md](prompts/15-wind-sun-moon-off-campus.md).
+
+- **The owner asked for:** lively wind; small 3D details; the sun and the moon drawn where they are for the time, so they move; shaders for all of them; and, when "My location" is the start and the user is off the campus, a message saying so and asking for a starting point on the campus.
+- **While the AI was checking the work, the owner added:** the Research Complex - University Sports Hall stop moved to between the Research Complex and the University Sports Hall, with a screenshot.
+
+### After submission: wind, small details, sun and moon, off campus (done by the AI)
+
+- **Wind (D37).** An illustrative breeze worked out from the clock alone, like the buses: from the north-east in the cool months, from the south-east in the warm ones, swinging slowly over the hours, with gusts that roll across the campus. The trees lean and flutter as each gust passes, the grass and flowers bend, leaves blow off the trees near where you are looking, the sea of cloud drifts with it, and white streaks curl over the campus like wind in a cartoon. It is not weather data; the app has no weather feed and works offline.
+- **Small 3D details (D37).** 5000 grass tufts round the trees and over the open ground, 150 flower beds beside the buildings, butterflies over the flower beds by day and fireflies round the trees at night. They grow only on free ground inside the campus outlines and are the same for every visitor. They cannot be selected, searched or routed to.
+- **The sun and the moon (D37).** Both are now drawn in the sky where SunCalc puts them for the campus at the time shown, larger than life, and they move with the clock. The sun has a soft boiling disc, a corona and slowly turning rays, and turns orange as it sets. The moon shows its real phase, with seas, craters, earthshine and a halo at night. The Time and lighting panel has **Play the day**, which runs the light through a day in 90 s (the buses keep the real time), and **Look at the sun / Look at the moon**, which lift the view 80 m and turn it to the sky. A bar shows what is being shown, with **Back to the map**.
+- **Shaders.** Each part has its own GPU shader: the sun, the moon, the wind streaks (built along a curve on the GPU and drawn like a brush stroke), the tumbling leaves, the butterflies' flapping wings, the blinking fireflies, and the wind added to the tree, grass, flower and cloud shaders.
+- **"My location" off the campus (D38).** With "My location" as the start and the position more than 50 m outside the campus and more than 20 m from a mapped path, no route is planned. The Directions panel says "You are not on the campus", how far away the position is, and to choose a starting point on the campus. A button clears the start and puts the cursor in it, and another gives directions from the nearest gate. Start navigation is not offered. The same happens if "My location" is the destination. If navigation is following you and you leave the campus, the banner says so and points to the nearest gate. The position still stays on the device.
+- **Research Complex stops moved again (D39).** After the earlier move (D31) the stop faced the Sports Complex, not the University Sports Hall. Along University Drive the Research Complex is on the north side and the University Sports Hall on the south side, with a 10 m gap between the end of one and the start of the other. Both platforms now stand in that gap, facing each other, about 58 m east of where they were. The bus paths were rebuilt.
+
+Problems found by the AI's own checks and fixed:
+- **The sun did not draw.** Its shader would not link: "Types of uniform 'uUp' differ between VERTEX and FRAGMENT shaders". The name `uUp` was used for the camera's up direction in the shared vertex shader and for how far the sun had risen in the sun's fragment shader. The second was renamed. Found from the console error in a headless check of the sky view.
+- **The sky bar covered the notices on laptops and the "Buildings" button on phones, and the side panel covered part of the sky.** The side panel now steps aside in the sky view, as it does while navigating; the bar sits above the notices on wide screens and under the top bar on phones.
+
+How it was checked:
+- 181 unit tests, 8 of them new: the wind comes from the clock alone, blows from the north-east in the cool months and the south-east in the warm ones, changes only slowly, and comes in gusts that roll downwind at the set speed; the plants are the same every time, quick to place, numerous enough, and all on free campus ground; and positions near the campus outline count as on the campus, while points 100-200 m out (though within 250 m of a path) do not. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless runs, all without console errors: the sky view of the sun at 16:40 and during the time-lapse (a low orange sun at 17:12); the moon at 21:00 on 24 December; the plants and a flower bed from above by day; the campus at night; the off-campus card on a laptop and a phone (a demonstration position about 760 m from the campus, East Gate about 780 m in a straight line); and the moved stop from above and from a low angle.
+
+Still open:
+- `after-submission` is committed locally only; the owner has not asked for it to be pushed.
+- The headless checks use software rendering, so the frame rate with the new details was not measured on a real phone.
+- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.

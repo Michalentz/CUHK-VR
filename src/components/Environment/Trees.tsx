@@ -4,7 +4,8 @@ import { CONFIG } from '../../config';
 import { terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
 import { scatterTrees } from '../../services/scenery';
-import { envUniforms } from './environment';
+import { WIND_GLSL } from '../../services/wind';
+import { envUniforms, windUniforms } from './environment';
 
 const GREENS = ['#6fb35a', '#7cbf5f', '#5fa55a', '#8cc66a', '#69ad63'].map((c) => new THREE.Color(c));
 const trunkGeo = new THREE.CylinderGeometry(0.28, 0.4, 2.6, 6).translate(0, 1.3, 0);
@@ -28,31 +29,46 @@ function shadeCrown(g: THREE.BufferGeometry) {
   return g;
 }
 
-/** Sway in the wind: the crown moves more towards its top, each tree in its own phase. */
+/**
+ * Sway in the wind (D37): the crown leans downwind as each gust rolls across the campus (so the
+ * gusts can be seen moving through the trees), pumps with it, and flutters in its own phase. The
+ * crown moves more towards its top.
+ */
 leafMat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, windUniforms);
   shader.uniforms.uTime = envUniforms.uTime;
   shader.uniforms.uSway = envUniforms.uSway;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uSway;')
+    .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform float uSway;\n${WIND_GLSL}`)
     .replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec2 treeAt = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+        // the wind direction in the tree's own (turned and scaled) frame
+        vec3 windLocal = (transpose(mat3(instanceMatrix)) * vec3(uWindDir.x, 0.0, uWindDir.y)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
       #else
         vec2 treeAt = vec2(0.0);
+        vec3 windLocal = vec3(uWindDir.x, 0.0, uWindDir.y);
       #endif
-      float sway = uSway * max(position.y - 1.6, 0.0) * 0.045;
+      float bend = uSway * max(position.y - 1.6, 0.0);
+      float gust = windGust(treeAt);
       float ph = treeAt.x * 0.071 + treeAt.y * 0.053;
-      transformed.x += (sin(uTime * 1.3 + ph) + 0.35 * sin(uTime * 2.9 + ph * 1.7)) * sway;
-      transformed.z += cos(uTime * 1.1 + ph * 1.3) * sway * 0.6;`,
+      transformed.xz += windLocal.xz * bend * (0.05 * gust + 0.018 * gust * sin(uTime * 2.4 + ph));
+      float flutter = bend * 0.018 * (0.5 + gust);
+      transformed.x += (sin(uTime * 1.3 + ph) + 0.35 * sin(uTime * 2.9 + ph * 1.7)) * flutter;
+      transformed.z += cos(uTime * 1.1 + ph * 1.3) * flutter * 0.6;`,
     );
 };
-leafMat.customProgramCacheKey = () => 'tree-sway';
+leafMat.customProgramCacheKey = () => 'tree-wind';
+
+let treeCache: ReturnType<typeof scatterTrees> | null = null;
+/** The campus trees (deterministic; computed once and shared with the leaves and fireflies). */
+export const campusTrees = () => (treeCache ??= scatterTrees(geography, CONFIG.treeCount));
 
 /** Low-poly instanced trees: one draw call per shape regardless of tree count. */
 export function Trees() {
-  const trees = useMemo(() => scatterTrees(geography, CONFIG.treeCount), []);
+  const trees = useMemo(campusTrees, []);
   const round = useMemo(() => trees.filter((t) => t.kind === 0), [trees]);
   const cone = useMemo(() => trees.filter((t) => t.kind === 1), [trees]);
   const trunkRef = useRef<THREE.InstancedMesh>(null);

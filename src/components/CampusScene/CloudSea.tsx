@@ -8,7 +8,7 @@ import { surroundings } from '../../data/geography/surroundings';
 import { smoothstep } from '../../services/skyPalette';
 import { frontierR } from '../../services/surroundings';
 import { distanceToPolygonEdge, pointInPolygon } from '../../utils/geometry2d';
-import { env, envUniforms } from '../Environment/environment';
+import { env, envUniforms, windUniforms } from '../Environment/environment';
 import { fogOfWarUniforms } from '../Environment/fogOfWar';
 import { tileNoise } from '../Environment/textures';
 
@@ -42,6 +42,7 @@ const vertexShader = /* glsl */ `
 uniform sampler2D uMask;
 uniform sampler2D uNoise;
 uniform float uTime;
+uniform vec2 uWindDir;
 attribute float aHill;
 varying vec2 vUv;
 varying float vHill;
@@ -52,7 +53,7 @@ void main() {
   vHill = aHill;
   vec3 p = position;
   float cover = texture2D(uMask, uv).r * (1.0 - aHill);
-  float n = texture2D(uNoise, p.xz / 520.0 + uTime * vec2(0.0011, 0.0006)).r;
+  float n = texture2D(uNoise, p.xz / 520.0 - uTime * uWindDir * 0.0013).r;
   p.y += cover * ${PUFF.toFixed(1)} * (0.35 + n);
   vXZ = p.xz;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
@@ -64,6 +65,7 @@ const fragmentShader = /* glsl */ `
 uniform sampler2D uMask;
 uniform sampler2D uNoise;
 uniform float uTime;
+uniform vec2 uWindDir;
 uniform vec3 uLit;
 uniform vec3 uShade;
 uniform vec2 uFowCentre;
@@ -76,7 +78,7 @@ varying vec2 vXZ;
 #include <fog_pars_fragment>
 void main() {
   float cover = texture2D(uMask, vUv).r * (1.0 - vHill);
-  float n = texture2D(uNoise, vXZ / 640.0 + uTime * vec2(0.0012, 0.0007)).r;
+  float n = texture2D(uNoise, vXZ / 640.0 - uTime * uWindDir * 0.0014).r;
   float n2 = texture2D(uNoise, vXZ / 170.0 - uTime * vec2(0.0021, 0.0012)).r;
   // ragged, drifting edges where the cloud thins out towards a road or up a hill
   float a = smoothstep(0.3, 0.62, cover + (n - 0.5) * 0.5 + (n2 - 0.5) * 0.22);
@@ -153,6 +155,7 @@ export function CloudSea() {
       uniforms: {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         ...fogOfWarUniforms,
+        uWindDir: windUniforms.uWindDir,
         uMask: { value: mask },
         uNoise: { value: noiseTexture() },
         uTime: { value: 0 },

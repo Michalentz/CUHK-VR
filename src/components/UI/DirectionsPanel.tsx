@@ -11,7 +11,7 @@ import type { ViewPoint } from '../../services/cameraViews';
 import { campusClock, formatHM } from '../../services/campusTime';
 import { startLocating } from '../../services/deviceLocation';
 import { startNavigation } from '../../services/navigationMode';
-import { arrowRelative, distanceToCampus, headingAlong, lengthOf, MY_LOCATION_ID, nearestPlace, reachOf, type LocationFix } from '../../services/myLocation';
+import { arrowRelative, distanceToCampus, headingAlong, lengthOf, MY_LOCATION_ID, nearestPlace, onCampus, type LocationFix } from '../../services/myLocation';
 import { searchPlaces, type Place } from '../../services/places';
 import type { BusOption, TripPlan } from '../../services/tripPlanner';
 import { chosenOption, routeLegs } from '../../services/routeView';
@@ -126,6 +126,7 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
         <span className="sr-only">{label}</span>
         <input
           ref={input}
+          id={`route-${which}-input`}
           type="text"
           role="combobox"
           aria-expanded={open && results.length > 0}
@@ -351,24 +352,38 @@ function MyGuidance({ plan, choice, fix, destination }: { plan: TripPlan; choice
 }
 
 /** "My location" too far from the campus paths: the direction to the nearest gate, in a straight line. */
-function OffCampus({ fix }: { fix: LocationFix }) {
+/**
+ * "My location" is off the campus (owner, Prompt 15, D38): say so, and ask for a starting point
+ * (or destination) on the campus. The nearest gate, in a straight line, is offered as one.
+ */
+function OffCampus({ fix, which }: { fix: LocationFix; which: 'from' | 'to' }) {
   const t = useT();
   const lang = useAppStore((s) => s.language);
   const setEnd = useAppStore((s) => s.setRouteEnd);
   const gate = nearestPlace(PLACES, fix.xz, 'gate');
   const away = distanceToCampus(geography.campusAreas, fix.xz);
+  const choose = () => {
+    setEnd(which, null);
+    window.setTimeout(() => document.getElementById(`route-${which}-input`)?.focus(), 0);
+  };
   return (
-    <section className="mb-3 rounded-2xl bg-blue-50 p-3 ring-1 ring-blue-200">
+    <section role="alert" className="mb-3 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-300">
       <div className="flex items-start gap-3">
         {gate && <GuideArrow bearingDeg={bearing(fix.xz, gate.place.anchor)} fix={fix} />}
         <div className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
-          <p>{t.offCampus(t.distance(away))}</p>
-          {gate && <p className="mt-1 font-semibold">{t.nearestGate(placeName(gate.place, lang), t.distance(gate.distanceM))}</p>}
-          {gate && (
-            <button type="button" onClick={() => setEnd('from', gate.place.id)} className="mt-2 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-brand ring-1 ring-brand/30 hover:bg-brand/5">
-              {t.fromGate(placeName(gate.place, lang))}
+          <p className="text-[15px] font-bold text-amber-950">{t.notOnCampus}</p>
+          <p className="mt-0.5">{which === 'from' ? t.notOnCampusStart(t.distance(away)) : t.notOnCampusEnd(t.distance(away))}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" onClick={choose} className="rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-brand/90">
+              {which === 'from' ? t.chooseCampusStart : t.chooseCampusEnd}
             </button>
-          )}
+            {gate && which === 'from' && (
+              <button type="button" onClick={() => setEnd('from', gate.place.id)} className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-brand ring-1 ring-brand/30 hover:bg-brand/5">
+                {t.fromGate(placeName(gate.place, lang))}
+              </button>
+            )}
+          </div>
+          {gate && <p className="mt-2 text-ink-soft">{t.nearestGate(placeName(gate.place, lang), t.distance(gate.distanceM))}</p>}
         </div>
       </div>
       <p className="mt-2 text-[11px] leading-snug text-ink-soft">{t.straightLineNote} {fix.demo ? t.demoLocation : t.locPrivacy}</p>
@@ -398,7 +413,9 @@ export function DirectionsPanel() {
   const fix = useAppStore((s) => s.myFix);
   const myStatus = useAppStore((s) => s.myStatus);
   const fromMe = fromId === MY_LOCATION_ID;
-  const offCampus = fromMe && fix ? !reachOf(walkGraph, fix.xz).routable : false;
+  const toMe = toId === MY_LOCATION_ID;
+  // "my location" off the campus: no route from (or to) it, and the panel says why (D38)
+  const offCampus = (fromMe || toMe) && fix ? !onCampus(geography.campusAreas, walkGraph, fix.xz) : false;
   const walkArrive = plan?.walk ? plan.at + plan.walk.seconds * 1000 : Infinity;
   const fastest = plan ? Math.min(walkArrive, ...plan.buses.map((b) => b.arriveAt)) : Infinity;
   const chosenBus = plan && choice >= 0 ? plan.buses[choice] : undefined;
@@ -423,7 +440,7 @@ export function DirectionsPanel() {
         </div>
       </div>
 
-      {toId && (plan?.walk || fromMe) && (
+      {toId && (plan?.walk || fromMe) && !offCampus && (
         <div className="mx-3 mb-2">
           <button
             type="button"
@@ -437,10 +454,10 @@ export function DirectionsPanel() {
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {fromMe && fix && offCampus && <OffCampus fix={fix} />}
+        {fix && offCampus && <OffCampus fix={fix} which={fromMe ? 'from' : 'to'} />}
         {fromMe && !fix && (myStatus === 'locating' || myStatus === 'on') && <p className="px-1 py-3 text-sm text-ink-soft">{t.locating}</p>}
         {fromMe && plan && fix && <MyGuidance plan={plan} choice={choice} fix={fix} destination={destination} />}
-        {!plan && !(fromMe && (fix || myStatus === 'locating')) && <p className="px-1 py-3 text-sm leading-relaxed text-ink-soft">{t.directionsHint}</p>}
+        {!plan && !offCampus && !(fromMe && (fix || myStatus === 'locating')) && <p className="px-1 py-3 text-sm leading-relaxed text-ink-soft">{t.directionsHint}</p>}
         {plan && !plan.walk && <p className="px-1 py-3 text-sm text-ink-soft">{t.noRoute}</p>}
         {plan?.walk && (
           <>

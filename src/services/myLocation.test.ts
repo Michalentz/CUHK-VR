@@ -5,7 +5,7 @@ import { localToLatLon } from '../utils/coordinates';
 import type { XZ } from '../types/geography';
 import {
   arrowRelative, distanceToCampus, fixFrom, headingAlong, headingFromOrientation, lengthOf, MAX_CONNECTOR_M,
-  myLocationPlace, nearestPlace, parseDemoLocation, pointAlong, progressAlong, reachOf, routeDirection,
+  myLocationPlace, nearestPlace, ON_CAMPUS_MARGIN_M, onCampus, parseDemoLocation, pointAlong, progressAlong, reachOf, routeDirection,
 } from './myLocation';
 import { planTrip } from './tripPlanner';
 import { campusEpoch } from './campusTime';
@@ -61,6 +61,27 @@ describe('my location', () => {
     const gate = nearestPlace(PLACES, [1600, -1170], 'gate')!;
     expect(gate.place.nameEn).toBe('East Gate');
     expect(gate.distanceM).toBeCloseTo(Math.hypot(1600 - gate.place.anchor[0], -1170 - gate.place.anchor[1]), 6);
+  });
+
+  it('starts routes from "my location" only on the campus (D38)', () => {
+    const areas = geography.campusAreas;
+    expect(onCampus(areas, walkGraph, [700, -230])).toBe(true);
+    expect(onCampus(areas, walkGraph, [1600, -1170])).toBe(false);
+    // just outside an outline (a gate, or a poor fix) still counts; 100-200 m out does not, even
+    // where the mapped paths are near enough for the old 250 m rule
+    let near = 0, out = 0;
+    for (let x = -1500; x <= 1500; x += 37) {
+      for (let z = -1200; z <= 1200; z += 37) {
+        const d = distanceToCampus(areas, [x, z]);
+        if (d > 0 && d < ON_CAMPUS_MARGIN_M - 5) { expect(onCampus(areas, walkGraph, [x, z])).toBe(true); near++; }
+        if (d > 100 && d < 200 && reachOf(walkGraph, [x, z]).routable && reachOf(walkGraph, [x, z]).connectorM > 30) {
+          expect(onCampus(areas, walkGraph, [x, z])).toBe(false);
+          out++;
+        }
+      }
+    }
+    expect(near).toBeGreaterThan(20);
+    expect(out).toBeGreaterThan(20);
   });
 
   it('measures and walks along a polyline', () => {

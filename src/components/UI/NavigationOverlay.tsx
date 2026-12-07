@@ -6,8 +6,9 @@ import { useCampusNow } from '../../hooks/useCampusNow';
 import { useT, type Strings } from '../../i18n/strings';
 import { busesAt, TEMPLATES, towardsOf } from '../../services/busSimulation';
 import { demoWalking, isDemoLocation, isDemoRide, startDemoWalk, stopDemoWalk } from '../../services/deviceLocation';
-import { lengthOf, MY_LOCATION_ID, nearestPlace, progressAlong, reachOf, routeDirection, type LocationFix } from '../../services/myLocation';
-import { fallBackToPreview, navCamera, stopNavigation } from '../../services/navigationMode';
+import { distanceToCampus, lengthOf, MY_LOCATION_ID, nearestPlace, onCampus, progressAlong, routeDirection, type LocationFix } from '../../services/myLocation';
+import { geography } from '../../data/geography';
+import { fallBackToPreview, navCamera, replacedStart, stopNavigation } from '../../services/navigationMode';
 import type { BusMatch } from '../../services/onBus';
 import { chosenOption, routeLegs } from '../../services/routeView';
 import type { TripPlan } from '../../services/tripPlanner';
@@ -73,15 +74,16 @@ function busBanner(m: BusMatch, plan: TripPlan | null, choice: number, now: numb
 function liveBanner(fix: LocationFix | null, plan: TripPlan | null, choice: number, onBus: BusMatch | null, destination: string, now: number, t: Strings, lang: Language): Banner {
   if (!fix) return { icon: <Arrow deg={0} />, big: t.locating, text: t.locPrivacy, tone: 'wait', sayKey: 'locating', bearing: null };
   if (onBus) return busBanner(onBus, plan, choice, now, t, lang);
-  if (!reachOf(walkGraph, fix.xz).routable || !plan) {
+  if (!onCampus(geography.campusAreas, walkGraph, fix.xz)) {
+    // off the campus (D38): say so; the nearest gate, in a straight line, is the way back
     const gate = nearestPlace(PLACES, fix.xz, 'gate');
-    if (!gate) return { icon: <PinIcon />, big: '', text: t.noRoute, tone: 'wait', sayKey: 'none', bearing: null };
-    const b = bearing(fix.xz, gate.place.anchor);
     return {
-      icon: <Arrow deg={0} />, big: t.distance(gate.distanceM), text: t.nearestGate(placeName(gate.place, lang), t.distance(gate.distanceM)),
-      then: t.straightLineNote, tone: 'go', sayKey: `gate:${gate.place.id}`, bearing: b,
+      icon: gate ? <Arrow deg={0} /> : <PinIcon />, big: t.notOnCampus, text: t.notOnCampusStart(t.distance(distanceToCampus(geography.campusAreas, fix.xz))),
+      then: gate ? `${t.nearestGate(placeName(gate.place, lang), t.distance(gate.distanceM))} ${t.straightLineNote}` : undefined,
+      tone: 'wait', sayKey: 'off-campus', bearing: gate ? bearing(fix.xz, gate.place.anchor) : null,
     };
   }
+  if (!plan) return { icon: <PinIcon />, big: '', text: t.noRoute, tone: 'wait', sayKey: 'none', bearing: null };
   const option = chosenOption(plan, choice);
   const walk = option ? option.walkTo : plan.walk;
   if (!walk) return { icon: <PinIcon />, big: '', text: t.noRoute, tone: 'wait', sayKey: 'none', bearing: null };
@@ -177,6 +179,8 @@ function Navigation() {
   // already taken "my location" off the route, so this does not wait for it)
   useEffect(() => {
     if (!fix && (status === 'denied' || status === 'unavailable' || status === 'insecure' || status === 'error')) fallBackToPreview();
+    // the position came, but off the campus: guidance cannot start there (D38)
+    else if (fix && replacedStart() && !onCampus(geography.campusAreas, walkGraph, fix.xz)) fallBackToPreview();
   }, [fix, status]);
 
   const banner = live ? liveBanner(fix, plan, choice, onBus, destination, now, t, lang) : null;

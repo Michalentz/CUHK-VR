@@ -50,6 +50,12 @@ let primed = false;
 /** Animation clock and sway strength for the shader-animated scenery (stops with reduced motion). */
 export const envUniforms = { uTime: { value: 0 }, uSway: { value: 1 } };
 
+/** The moment the light shows when it is not now (a preview or the time-lapse), for the panel. */
+export const lightingClock = { shownAt: null as number | null };
+
+/** The breeze (services/wind.ts, D37), eased by the controller; shared by every wind shader. */
+export const windUniforms = { uWindDir: { value: new THREE.Vector2(-0.7, 0.7) }, uWindStrength: { value: 0.6 } };
+
 const srgb = (c: THREE.Color, rgb: RGB) => c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
 const MIN_KEY_ELEVATION = Math.sin(THREE.MathUtils.degToRad(12));
 const NIGHT_KEY = new THREE.Vector3(0.35, 1, 0.45).normalize();

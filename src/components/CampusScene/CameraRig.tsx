@@ -10,6 +10,7 @@ import { bestOverview, fovFor, frameView, type Insets, type Viewport } from '../
 import { areaViewPoints } from '../../services/cameraViews';
 import { navCamera } from '../../services/navigationMode';
 import { useAppStore, type FlyToRequest } from '../../state/useAppStore';
+import { env } from '../Environment/environment';
 import { busTracker } from '../Transport/busTracker';
 
 /** Default viewing direction: from the south-south-east, about 50° above the horizon. */
@@ -26,6 +27,10 @@ const NAV_PHI = 0.92;
 const NAV_DISTANCE = 240;
 /** the position sits below the middle of the screen, so more of the way ahead shows */
 const NAV_AHEAD_M = 45;
+/** sky view (D37): the eye rises this far over the ground it was looking at, and looks this far ahead */
+const SKY_EYE_M = 80;
+const SKY_LOOK_M = 400;
+const NORMAL_MAX_POLAR = 1.28;
 
 interface Flight { fromT: THREE.Vector3; toT: THREE.Vector3; from: THREE.Spherical; to: THREE.Spherical; start: number }
 
@@ -33,6 +38,7 @@ const sph = new THREE.Spherical();
 const offset = new THREE.Vector3();
 const aim = new THREE.Vector3();
 const fwd = new THREE.Vector3();
+const look = new THREE.Vector3();
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -101,11 +107,14 @@ export function CameraRig() {
   const started = useRef(false);
   const lastHeading = useRef(NaN);
   const followView = useRef({ at: 0, ndcY: 0 });
+  const sky = useRef<{ eye: THREE.Vector3; savedTarget: THREE.Vector3; savedPosition: THREE.Vector3 } | null>(null);
 
   /** Works out where the camera should go for a request; flies there, or jumps if `instant`. */
   const go = (req: FlyToRequest, instant = false) => {
     const c = controls.current;
     if (!c) return;
+    // any other view request ends the sky view
+    if (useAppStore.getState().skyLook) useAppStore.getState().setSkyLook(null);
     const { size } = get();
     const vp = { width: size.width, height: size.height };
     // plan with the projection the view will have once any panel animation has finished
@@ -195,8 +204,37 @@ export function CameraRig() {
       if (t >= 1) flight.current = null;
       c.update();
     }
-    // follow the selected bus: the target glides after it, the user can still turn and zoom
     const st = useAppStore.getState();
+    // sky view (D37): rise a little over where the view was, turn to the sun or the moon and
+    // follow it across the sky; the map can't be dragged meanwhile
+    if (st.skyLook && !flight.current) {
+      if (!sky.current) {
+        const t = c.target;
+        sky.current = { eye: new THREE.Vector3(t.x, terrain.heightAt(t.x, t.z) + SKY_EYE_M, t.z), savedTarget: t.clone(), savedPosition: camera.position.clone() };
+      }
+      look.copy(st.skyLook === 'sun' ? env.sunDir : env.moonDir);
+      // once it has set, keep looking at the horizon where it went down
+      if (look.y < 0.04) look.setY(0.04).normalize();
+      const k = Math.min(1, dt * 1.8);
+      camera.position.lerp(sky.current.eye, k);
+      aim.copy(sky.current.eye).addScaledVector(look, SKY_LOOK_M);
+      c.target.lerp(aim, k);
+      c.update();
+    } else if (!st.skyLook && sky.current) {
+      // back to the map view the visitor left, unless another request is already flying somewhere
+      const s = sky.current;
+      sky.current = null;
+      if (!flight.current) {
+        const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(c.target));
+        const to = new THREE.Spherical().setFromVector3(s.savedPosition.clone().sub(s.savedTarget));
+        while (to.theta - from.theta > Math.PI) to.theta -= 2 * Math.PI;
+        while (to.theta - from.theta < -Math.PI) to.theta += 2 * Math.PI;
+        flight.current = { fromT: c.target.clone(), toT: s.savedTarget, from, to, start: performance.now() };
+      }
+    }
+    c.enabled = !st.skyLook;
+    c.maxPolarAngle = st.skyLook || flight.current || sky.current ? Math.PI - 0.02 : NORMAL_MAX_POLAR;
+    // follow the selected bus: the target glides after it, the user can still turn and zoom
     if (st.followBus && st.selectedBusId && !flight.current) {
       const p = busTracker.poses.get(st.selectedBusId);
       if (p) {
@@ -280,7 +318,7 @@ export function CameraRig() {
       dampingFactor={0.12}
       minDistance={CONFIG.camera.minDistance}
       maxDistance={CONFIG.camera.maxDistance}
-      maxPolarAngle={1.28}
+      maxPolarAngle={NORMAL_MAX_POLAR}
       minPolarAngle={0.12}
       zoomToCursor
       onStart={() => {

@@ -22,8 +22,10 @@ export function SidePanel() {
     { id: 'about', label: t.about },
   ];
   const navigating = useAppStore((s) => s.navActive);
+  // the sky view fills the screen and has its own bar with the way back (D37)
+  const skyView = useAppStore((s) => s.skyLook !== null);
 
-  if (navigating) return null;
+  if (navigating || skyView) return null;
   if (!open) {
     return (
       <button

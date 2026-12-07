@@ -3,6 +3,7 @@ import { BusCard } from './components/Transport/BusCard';
 import { StopCard } from './components/Transport/StopCard';
 import { BuildingCard } from './components/UI/BuildingCard';
 import { NavigationOverlay } from './components/UI/NavigationOverlay';
+import { SkyBar } from './components/UI/SkyBar';
 import { SidePanel } from './components/UI/SidePanel';
 import { TopBar } from './components/UI/TopBar';
 import { useT } from './i18n/strings';
@@ -33,6 +34,7 @@ export default function App() {
       <StopCard />
       <BusCard />
       <NavigationOverlay />
+      {!navigating && <SkyBar />}
       <footer className={`pointer-events-none absolute bottom-1 right-2 z-20 hidden max-w-[60vw] rounded-lg bg-white/60 px-2 py-1 text-right text-[10px] leading-tight text-ink/70 backdrop-blur-sm ${cardOpen || navigating ? '' : 'md:block'}`}>
         <p>{t.attribution}</p>
         <p>{t.simulationNotice}</p>

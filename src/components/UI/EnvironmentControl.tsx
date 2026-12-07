@@ -50,6 +50,35 @@ function PhaseIcon({ phase, className = 'size-5' }: { phase: LightPhase; classNa
   );
 }
 
+/** "Play the day" and "look at the sun / moon" (owner, Prompt 15, D37). */
+function SunMoonControls({ onLook }: { onLook: () => void }) {
+  const t = useT();
+  const timelapse = useAppStore((s) => s.timelapse);
+  const setTimelapse = useAppStore((s) => s.setTimelapse);
+  const setSkyLook = useAppStore((s) => s.setSkyLook);
+  const now = useCampusNow(5000);
+  const sunUp = sunAt(now).altitude > 0;
+  const moonUp = moonAt(now).altitude > 0;
+  const look = (body: 'sun' | 'moon') => {
+    setSkyLook(body);
+    onLook();
+  };
+  const btn = 'rounded-lg bg-white px-2 py-1.5 text-[12px] font-semibold text-ink ring-1 ring-black/10 hover:bg-brand/5';
+  return (
+    <fieldset className="mt-3">
+      <legend className="text-[13px] font-semibold">{t.sunAndMoon}</legend>
+      <div className="mt-1 grid grid-cols-3 gap-1">
+        <button type="button" aria-pressed={timelapse} onClick={() => setTimelapse(!timelapse)} className={timelapse ? 'rounded-lg bg-amber-500 px-2 py-1.5 text-[12px] font-semibold text-white shadow-sm' : btn}>
+          {timelapse ? t.stopDay : t.playDay}
+        </button>
+        <button type="button" onClick={() => look('sun')} className={btn} title={sunUp ? undefined : `${t.skySun}: ${t.belowHorizon}`}>{t.lookAtSun}</button>
+        <button type="button" onClick={() => look('moon')} className={btn} title={moonUp ? undefined : `${t.skyMoon}: ${t.belowHorizon}`}>{t.lookAtMoon}</button>
+      </div>
+      <p className="mt-1 text-[12px] leading-snug text-ink-soft">{t.playDayNote} {t.sunMoonNote}</p>
+    </fieldset>
+  );
+}
+
 /**
  * Top-right clock and lighting control (master prompt Parts 11 and 17): campus time with a
  * day/night icon; it opens a panel with the device clock, the sun times, brightness, the
@@ -63,6 +92,7 @@ export function EnvironmentControl() {
   const preview = useAppStore((s) => s.lightingPreview);
   const setPreview = useAppStore((s) => s.setLightingPreview);
   const reducedMotion = useAppStore((s) => s.reducedMotion);
+  const timelapse = useAppStore((s) => s.timelapse);
   const setReducedMotion = useAppStore((s) => s.setReducedMotion);
   const [open, setOpen] = useState(false);
   const now = useCampusNow(open ? 1000 : 5000);
@@ -110,11 +140,11 @@ export function EnvironmentControl() {
         aria-controls={panelId}
         aria-label={t.environmentButton(time, t.phase[phase])}
         title={t.timeAndLighting}
-        className={`glass relative flex h-10 items-center gap-1.5 rounded-2xl px-2.5 ${preview ? 'ring-2 ring-amber-400' : ''}`}
+        className={`glass relative flex h-10 items-center gap-1.5 rounded-2xl px-2.5 ${preview || timelapse ? 'ring-2 ring-amber-400' : ''}`}
       >
         <PhaseIcon phase={phase} />
         <span className="text-sm font-semibold tabular-nums text-ink">{time}</span>
-        {preview && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-amber-400 ring-2 ring-white" aria-hidden />}
+        {(preview || timelapse) && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-amber-400 ring-2 ring-white" aria-hidden />}
       </button>
       {open &&
         createPortal(
@@ -195,6 +225,8 @@ export function EnvironmentControl() {
               </div>
               <p className="mt-1 text-[12px] leading-snug text-ink-soft">{t.previewNote}</p>
             </fieldset>
+
+            <SunMoonControls onLook={() => setOpen(false)} />
 
             <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px]">
               <input type="checkbox" checked={reducedMotion} onChange={(e) => setReducedMotion(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-brand)]" />

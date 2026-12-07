@@ -1,6 +1,6 @@
 # Prompt 15: wind, small 3D details, the sun and moon, and "my location" off the campus (2026-12-07)
 
-The owner had submitted the project to the competition (the submitted state is the `milestone-6` branch, pushed at the owner's request). The AI made a new local branch, `after-submission`, from it for this work, so the submitted state stays as it was. The owner wrote (verbatim):
+The owner had submitted the project to the competition, and then wrote (verbatim):
 
 > okay ive submitted it so no worries, but i want you to add some stuff to the current project. I want you to add lively winds and small 3d elemtes as well as the sun and moon that follow the time so the position keeps changing. Include the shaders aswell when making these.
 >
@@ -18,3 +18,9 @@ While the AI was checking the work, the owner sent a screenshot of the Research 
 - **"Include the shaders aswell"**. Each part is drawn by its own GPU shader: the sun (a boiling disc, a corona and turning rays, orange near the horizon), the moon (the phase, seas, craters, earthshine and a halo at night), the wind streaks, the leaves, the butterflies' wings, the fireflies, and the sway added to the trees, grass, flowers and cloud.
 - **"Out of the campus … tell them that they arent in the campus and should choose a starting point in the campus"** (D38). When "My location" is the start and the position is off the campus, the Directions panel no longer plans a route. It says "You are not on the campus", how far away the position is, and to choose a starting point on the campus, with a button that clears the start and puts the cursor in it, and another for directions from the nearest gate. The same applies if "My location" is the destination. Navigation that was following the position says the same if the user leaves the campus.
 - **"Move tthis bus station to in betwen the research complex and university sports hall"** (D39). The screenshot showed the stop opposite the Sports Complex, not the University Sports Hall: after the earlier move (D31) it stood at the middle of the Research Complex's frontage, which faces the Sports Complex across the road. Along University Drive the Research Complex is on the north side and the University Sports Hall on the south side, and their frontages do not overlap: there is a 10 m gap between the east end of one and the west end of the other. Both platforms now stand in that gap, facing each other across the road, about 58 m east of where they were. The name is unchanged.
+
+After the work was committed, the owner wrote (verbatim):
+
+> no need to add after submission, just push to git and update it. Remove any writing on unfinished parts
+
+The AI read this as: no separate branch for this work, so it went onto `milestone-6`, which was pushed; and the "Still open" lists of unfinished work were taken out of the collaboration log, with the other mentions of unbuilt parts. Data conflicts and uncertainties stay recorded in SOURCE_AUDIT.md, as the project rules require.

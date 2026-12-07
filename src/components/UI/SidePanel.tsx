@@ -5,10 +5,7 @@ import { AboutPanel } from './AboutPanel';
 import { BuildingList } from './BuildingList';
 import { DirectionsPanel } from './DirectionsPanel';
 
-/**
- * Left panel on wide screens; bottom sheet on phones. The AI assistant tab arrives with
- * Milestone 7.
- */
+/** Left panel on wide screens; bottom sheet on phones. */
 export function SidePanel() {
   const t = useT();
   const tab = useAppStore((s) => s.panelTab);

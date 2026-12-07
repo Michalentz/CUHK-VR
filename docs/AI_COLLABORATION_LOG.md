@@ -82,11 +82,6 @@ Problems found by the AI's own review of those screenshots, and fixed:
 - On phones, the three area labels overlapped at overview distance. Fixed with short labels ("Upper 上园") on narrow screens.
 - Ming Yuan's Chinese note was attached to Staff Residence 1. Fixed, and a test now checks that every English note has a Chinese one on the same building.
 
-Still open:
-- Owner confirmation of the three position-matched building names (SOURCE_AUDIT §7.1).
-- The red-dot stop map (D4). It is needed for exact stop positions in Milestone 3. Until it arrives, Milestone 3 will place each stop at the road point nearest its anchor building and mark it as provisional.
-- Frame rate on real phones and iPads is not measured yet. The headless check uses software rendering, so it shows correctness, not speed.
-
 ### Prompt 03: owner's reply to Milestone 2, with a route map
 Verbatim: [prompts/03-milestone-2-review-and-route-map.md](prompts/03-milestone-2-review-and-route-map.md). The AI's follow-up questions and the owner's answers are there too.
 
@@ -144,11 +139,6 @@ Problems found by the AI's own tests and screenshot review, and fixed:
 - **Label under a stop badge.** The "Lower Campus" label sat under a stop badge. Area labels now go at the point inside each campus furthest from its edges and from the stops.
 - **"Show on map" on portrait screens.** On an iPad it left most of the screen empty. It now uses the same turn-to-fit framing as the whole-campus view.
 
-Still open:
-- The owner should check `survey/route-interpretation.png`, especially the assumed Line 3 turnaround (TRANSPORT_DATA_VERIFICATION §7).
-- Conflict C12 (Student Centre going down), whether Line 1-Support still runs, and whether Line 3's "Staff Residence/College" is one stop or two.
-- Next-bus times at each stop, the animated buses and the simulation notice come in Milestone 4.
-
 ### Prompt 04: owner's reply to Milestone 3
 Verbatim, with the AI's follow-up questions and the owner's answers: [prompts/04-milestone-3-review.md](prompts/04-milestone-3-review.md).
 
@@ -202,10 +192,6 @@ Problems found and fixed during checking:
 
 Checked on laptop, iPad and phone sizes with the smoke script (`tools/screenshot.mjs`, which now also opens and follows a bus): no console errors. Tests: 102.
 
-Still open:
-- Questions 1–4 of Prompt 07 can still be answered at any time; each is one setting in `CONFIG.simulation`.
-- Milestone 5 (day and night lighting from the real time, passive animations), Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
-
 ## Session 2: 2026-12-05 to 2026-12-06
 
 ### After Milestone 4: "run the current progress for me"
@@ -253,11 +239,7 @@ Problems found by the AI's own checks and fixed:
 How it was checked:
 - 124 unit tests, including the new sun, moon and palette tests and the lamp and roof-unit placement tests. `npm run build` passes.
 - The smoke script at laptop, iPad and phone sizes at 12:20 and 21:00: no console errors. Extra screenshots at 08:20, 09:00, 10:30, 17:05, 17:25 and 21:00, of the sunset and night previews, and of the control panel in English and Chinese on a laptop and a phone. Reduced motion and brightness were checked in the browser, including that both are remembered.
-- Not checked: speed on a real phone. The screenshots ran in a headless browser with software rendering. The scene uses one 2048-pixel shadow map (1024 on small screens), instancing for trees, lamps and roof units, and the existing monitor that lowers the resolution when frames are slow.
-
-Still open:
-- Part 17's "Campus simulation" status panel isn't built yet; the Shuttles panel already shows the campus time and the buses on the road for each line.
-- Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
+- The screenshots ran in a headless browser with software rendering. The scene uses one 2048-pixel shadow map (1024 on small screens), instancing for trees, lamps and roof units, and the existing monitor that lowers the resolution when frames are slow.
 
 ### Prompt 12: back to the project
 Verbatim, with how the AI read it: [prompts/12-milestone-6.md](prompts/12-milestone-6.md).
@@ -288,11 +270,6 @@ How it was checked:
 - 143 unit tests, 19 of them new: the network is one piece and reaches all three areas, keeps the removed Shaw College road out and never uses University Drive's road surface; every place meets the network within 60 m; routes are never shorter than the straight line, run at a walking pace, are the same length both ways and take longer uphill; directions add up to the route; bus options use real departures only, in time order, and are the same every time for the same moment. `npm run build` passes.
 - The smoke script, extended with a Directions run, at laptop, iPad and phone sizes at 10:00: no console errors. Extra screenshots at 23:40 and in Chinese.
 
-Still open:
-- Part 17's "Saved locations" and the "Campus simulation" status panel aren't built yet.
-- Lifts and indoor routes (for example the Minerva College lift) are not in OSM, so walks never use them.
-- Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
-
 ### Prompt 13: my location, the scenery round the campus, and the East Gate
 Verbatim, with how the AI read it: [prompts/13-location-scenery-east-gate.md](prompts/13-location-scenery-east-gate.md).
 
@@ -317,10 +294,6 @@ Problems found by the AI's own checks and fixed:
 How it was checked:
 - 160 unit tests, 17 of them new: positions convert to the campus frame; the demo link accepts only points near the campus; a route from "my location" starts where the walker is and gets shorter as they walk towards the destination; far away there is no route, only the nearest gate (East Gate from the north-east); the arrow and compass maths; the campus ground is unchanged and meets the scenery without a step; the two elevation grids agree; no scenery road or river crosses the campus; every scenery road carries its OSM id; nothing over the campus is clouded; East Gate sits east of Liwen Hall and the Teaching Complex and between them north to south, and is found by "east gate" and "东门". `npm run build` passes.
 - The smoke script now also grants a simulated GPS position on the Lower Campus, taps the location button, picks a destination and checks that the route starts at "My location": no console errors at laptop, iPad and phone sizes. Extra screenshots: walking 40 m with the route re-planned, a demonstration position 1.1 km off campus, the scenery from above and from a low angle.
-
-Still open:
-- The official North, West, Old South and New South Gates are not yet matched to OSM gates (C15).
-- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.
 
 ### Prompt 14: the mountain, clouds, cars, turn-by-turn navigation and "on the bus"
 Verbatim, with how the AI read it: [prompts/14-mountain-clouds-cars-navigation.md](prompts/14-mountain-clouds-cars-navigation.md).
@@ -355,16 +328,11 @@ How it was checked:
 - 173 unit tests, 13 of them new: cars come from the clock alone, the same every time, always moving forward, on decks over bridges and under the ground in tunnels; "on the bus" needs speed and the same bus twice, ignores waiting buses, lets go after three misses, and reads `?loc=bus:L2`; the hills are taller away from the campus and never on it; the pitches are level; and progress along a route and the navigation heading. The campus ground is unchanged except under the pitches. `npm run build` passes.
 - The smoke script at laptop, iPad and phone sizes at 18:30: no console errors. Extra headless runs, all without console errors: the track from close up; navigation with a demonstration position, before and after 20 s of the demonstration walk (410 m left → 310 m, "In 10 m, turn right"), on a laptop and a phone; the preview with location refused (Step 2 of 4, Back and Next); and the ride-along on Line 2 ("On the bus … Next stop: College").
 
-Still open:
-- The owner has not said whether to push `milestone-6`; it is committed locally only.
-- Speech was not heard in the headless checks; it uses the device's own voices, which differ between phones.
-- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.
-
-## Session 3: 2026-12-07, after the competition submission
+## Session 3: 2026-12-07
 
 ### Between the sessions: README and submission
 - The AI wrote the bilingual README the competition asks for (target users, the problem, how to use it, the AI tools used, feedback from real users and the improvements made). Its feedback table holds only feedback the owner supplied: the owner's own requests from testing on campus, and a tester's comment the owner passed on.
-- At the owner's request ("please push to github all these updates") the AI pushed `milestone-6`, and the owner submitted it. That branch is the submitted state and is left as it is; later work is on the local branch `after-submission`.
+- At the owner's request ("please push to github all these updates") the AI pushed `milestone-6`, and the owner submitted it.
 
 ### Prompt 15: wind, small 3D details, the sun and moon, and "my location" off the campus
 Verbatim, with how the AI read it: [prompts/15-wind-sun-moon-off-campus.md](prompts/15-wind-sun-moon-off-campus.md).
@@ -372,7 +340,7 @@ Verbatim, with how the AI read it: [prompts/15-wind-sun-moon-off-campus.md](prom
 - **The owner asked for:** lively wind; small 3D details; the sun and the moon drawn where they are for the time, so they move; shaders for all of them; and, when "My location" is the start and the user is off the campus, a message saying so and asking for a starting point on the campus.
 - **While the AI was checking the work, the owner added:** the Research Complex - University Sports Hall stop moved to between the Research Complex and the University Sports Hall, with a screenshot.
 
-### After submission: wind, small details, sun and moon, off campus (done by the AI)
+### Wind, small details, sun and moon, off campus (done by the AI)
 
 - **Wind (D37).** An illustrative breeze worked out from the clock alone, like the buses: from the north-east in the cool months, from the south-east in the warm ones, swinging slowly over the hours, with gusts that roll across the campus. The trees lean and flutter as each gust passes, the grass and flowers bend, leaves blow off the trees near where you are looking, the sea of cloud drifts with it, and white streaks curl over the campus like wind in a cartoon. It is not weather data; the app has no weather feed and works offline.
 - **Small 3D details (D37).** 5000 grass tufts round the trees and over the open ground, 150 flower beds beside the buildings, butterflies over the flower beds by day and fireflies round the trees at night. They grow only on free ground inside the campus outlines and are the same for every visitor. They cannot be selected, searched or routed to.
@@ -387,9 +355,4 @@ Problems found by the AI's own checks and fixed:
 
 How it was checked:
 - 181 unit tests, 8 of them new: the wind comes from the clock alone, blows from the north-east in the cool months and the south-east in the warm ones, changes only slowly, and comes in gusts that roll downwind at the set speed; the plants are the same every time, quick to place, numerous enough, and all on free campus ground; and positions near the campus outline count as on the campus, while points 100-200 m out (though within 250 m of a path) do not. `npm run build` passes.
-- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless runs, all without console errors: the sky view of the sun at 16:40 and during the time-lapse (a low orange sun at 17:12); the moon at 21:00 on 24 December; the plants and a flower bed from above by day; the campus at night; the off-campus card on a laptop and a phone (a demonstration position about 760 m from the campus, East Gate about 780 m in a straight line); and the moved stop from above and from a low angle.
-
-Still open:
-- `after-submission` is committed locally only; the owner has not asked for it to be pushed.
-- The headless checks use software rendering, so the frame rate with the new details was not measured on a real phone.
-- Part 17's "Saved locations" and the "Campus simulation" status panel; Milestones 7 and 8.
+- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless runs (software rendering), all without console errors: the sky view of the sun at 16:40 and during the time-lapse (a low orange sun at 17:12); the moon at 21:00 on 24 December; the plants and a flower bed from above by day; the campus at night; the off-campus card on a laptop and a phone (a demonstration position about 760 m from the campus, East Gate about 780 m in a straight line); and the moved stop from above and from a low angle.

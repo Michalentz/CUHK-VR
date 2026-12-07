@@ -2,8 +2,6 @@
 
 Semi-cartoon 3D digital twin of the CUHK-Shenzhen campus with simulated shuttle buses, for the 2026 AI Vibe Coding Competition. An independent student prototype, not an official university app. The full brief is `docs/prompts/01-master-prompt.md`; milestones are in its Part 22.
 
-**Work in progress:** read `HANDOFF.md` first, if it exists. It says where the current milestone stands and what is left.
-
 ## Commands
 
 - `npm test`: Vitest, pure-logic tests in `src/**/*.test.ts`.
@@ -25,7 +23,7 @@ React 19, TypeScript, Vite 8, Tailwind 4, three 0.187, @react-three/fiber 9, dre
 - **My location stays on the device.** The position and compass start only on a tap and are never stored or sent anywhere (D30). Off the campus it gives no route from or to "My location" and says so (D38).
 - **Buses run from the clock alone.** The simulation is deterministic, evaluated in Asia/Shanghai, and independent of the UI. Show this notice verbatim wherever buses are shown: "Bus positions are simulated using published schedules and estimated journey durations. They are not live GPS locations."
 - **Holidays and make-up working days** come from `src/data/transport/serviceCalendar.ts`.
-- **AI assistant (Milestone 7) is offline and deterministic by default.** Any API key stays server-side, never in the client bundle or in git.
+- **Any AI assistant is offline and deterministic by default.** Any API key stays server-side, never in the client bundle or in git.
 - **Privacy.** Never put the owner's name, email or other personal details in docs, code or external requests. `research/snapshots/` holds university material and owner photos. It is git-ignored: never commit or redistribute it. Never commit `.env*` files or other secrets.
 - **Honest records.** `docs/AI_COLLABORATION_LOG.md` and `docs/prompts/NN-*.md` quote the owner's real prompts verbatim, and the log describes what the AI actually did. Never fabricate prompts, feedback or results. When the AI makes a choice that no source supports, list it as an AI choice (see SOURCE_AUDIT §7.2).
 

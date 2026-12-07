@@ -328,8 +328,6 @@ How it was checked:
 - 173 unit tests, 13 of them new: cars come from the clock alone, the same every time, always moving forward, on decks over bridges and under the ground in tunnels; "on the bus" needs speed and the same bus twice, ignores waiting buses, lets go after three misses, and reads `?loc=bus:L2`; the hills are taller away from the campus and never on it; the pitches are level; and progress along a route and the navigation heading. The campus ground is unchanged except under the pitches. `npm run build` passes.
 - The smoke script at laptop, iPad and phone sizes at 18:30: no console errors. Extra headless runs, all without console errors: the track from close up; navigation with a demonstration position, before and after 20 s of the demonstration walk (410 m left → 310 m, "In 10 m, turn right"), on a laptop and a phone; the preview with location refused (Step 2 of 4, Back and Next); and the ride-along on Line 2 ("On the bus … Next stop: College").
 
-## Session 3: 2026-12-07
-
 ### Between the sessions: README and submission
 - The AI wrote the bilingual README the competition asks for (target users, the problem, how to use it, the AI tools used, feedback from real users and the improvements made). Its feedback table holds only feedback the owner supplied: the owner's own requests from testing on campus, and a tester's comment the owner passed on.
 - At the owner's request ("please push to github all these updates") the AI pushed `milestone-6`, and the owner submitted it.
